@@ -1,0 +1,52 @@
+{
+  "app": { "name": "Step AI", "area": "Clinician dashboard" },
+  "signIn": {
+    "title": "Sign in",
+    "email": "Email",
+    "password": "Password",
+    "submit": "Sign in",
+    "rejected": "That email and password do not match an account.",
+    "tooManyAttempts": "Too many attempts. Wait a minute and try again."
+  },
+  "twoFactor": {
+    "title": "Enter your code",
+    "help": "Open your authenticator app and enter the 6-digit code for Step AI.",
+    "code": "6-digit code",
+    "submit": "Continue",
+    "rejected": "That code did not work. Check the app for the current code."
+  },
+  "twoFactorSetup": {
+    "title": "Set up your authenticator app",
+    "help": "Patient records need a second sign-in step. Confirm your password to begin.",
+    "password": "Password",
+    "begin": "Continue",
+    "passwordRejected": "That password is not right.",
+    "scan": "Scan this code with an authenticator app, then enter the 6-digit code it shows.",
+    "qrAlt": "QR code for your authenticator app",
+    "manualKey": "Or enter this key by hand:",
+    "backupTitle": "Save your backup codes",
+    "backupHelp": "Each code works once if you lose your phone. They are not shown again.",
+    "finish": "Turn on and continue"
+  },
+  "patients": {
+    "title": "Your patients",
+    "name": "Name",
+    "timezone": "Timezone",
+    "status": "Account",
+    "activated": "Active",
+    "notActivated": "Not activated",
+    "empty": "No patients are assigned to you yet.",
+    "next": "Next page"
+  },
+  "noAccess": {
+    "title": "This website is for clinicians",
+    "patient": "Please use the Step AI app on your phone to see your program.",
+    "admin": "Administrator pages are not available yet."
+  },
+  "common": {
+    "signOut": "Sign out",
+    "working": "Please wait…",
+    "failed": "Something went wrong. Please try again.",
+    "retry": "Try again"
+  }
+}

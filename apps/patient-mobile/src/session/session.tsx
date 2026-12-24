@@ -1,0 +1,81 @@
+import type { Me } from '@step-ai/contracts';
+import { createContext, type PropsWithChildren, use, useCallback, useEffect, useMemo, useState } from 'react';
+import { fetchMe, requestToken, revokeToken, type SignInError } from '@/api/session-api';
+import { tokenStore } from './token-store';
+
+export type SessionState =
+  | { status: 'loading' }
+  | { status: 'signed-out' }
+  /** There is a saved session, but the server could not be asked about it. */
+  | { status: 'unreachable' }
+  | { status: 'signed-in'; me: Me };
+
+interface Session {
+  state: SessionState;
+  signIn: (email: string, password: string) => Promise<SignInError | null>;
+  signOut: () => Promise<void>;
+  retry: () => void;
+}
+
+const SessionContext = createContext<Session | null>(null);
+
+export function useSession(): Session {
+  const session = use(SessionContext);
+  if (!session) throw new Error('useSession must be used inside SessionProvider');
+  return session;
+}
+
+async function restoreSession(): Promise<SessionState> {
+  const token = await tokenStore.read();
+  if (!token) return { status: 'signed-out' };
+  const me = await fetchMe(token);
+  if (me === 'unreachable') return { status: 'unreachable' };
+  if (me === 'signed-out' || me.role !== 'patient') {
+    await tokenStore.clear();
+    return { status: 'signed-out' };
+  }
+  return { status: 'signed-in', me };
+}
+
+export function SessionProvider({ children }: PropsWithChildren) {
+  const [state, setState] = useState<SessionState>({ status: 'loading' });
+
+  const restore = useCallback(() => {
+    void restoreSession()
+      .catch((): SessionState => ({ status: 'signed-out' }))
+      .then(setState);
+  }, []);
+
+  useEffect(restore, [restore]);
+
+  const signIn = useCallback(async (email: string, password: string): Promise<SignInError | null> => {
+    const result = await requestToken(email, password);
+    if ('error' in result) return result.error;
+
+    const me = await fetchMe(result.token);
+    if (me === 'unreachable') return 'unreachable';
+    if (me === 'signed-out') return 'failed';
+    if (me.role !== 'patient') {
+      await revokeToken(result.token);
+      return 'notAPatient';
+    }
+    await tokenStore.write(result.token);
+    setState({ status: 'signed-in', me });
+    return null;
+  }, []);
+
+  const signOut = useCallback(async () => {
+    const token = await tokenStore.read();
+    await tokenStore.clear();
+    setState({ status: 'signed-out' });
+    if (token) await revokeToken(token);
+  }, []);
+
+  const retry = useCallback(() => {
+    setState({ status: 'loading' });
+    restore();
+  }, [restore]);
+
+  const session = useMemo(() => ({ state, signIn, signOut, retry }), [state, signIn, signOut, retry]);
+  return <SessionContext value={session}>{children}</SessionContext>;
+}

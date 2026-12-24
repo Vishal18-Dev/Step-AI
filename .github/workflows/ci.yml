@@ -1,0 +1,80 @@
+name: CI
+on:
+  pull_request:
+  push:
+    branches: [main]
+permissions:
+  contents: read
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  checks:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with: { node-version-file: .nvmrc, cache: pnpm }
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm format:check
+      - run: pnpm contracts:generate
+      - name: The API description and clients are up to date
+        run: git diff --exit-code packages/contracts
+      - run: pnpm --filter @step-ai/clinician-web exec next typegen
+      - run: pnpm lint
+      - run: pnpm typecheck
+      - run: pnpm audit --prod --audit-level high
+
+  patient-app:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    env:
+      EXPO_NO_TELEMETRY: 1
+      EXPO_PUBLIC_API_URL: https://api.step-ai.example
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with: { node-version-file: .nvmrc, cache: pnpm }
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm --filter @step-ai/patient-mobile test
+      - run: pnpm --filter @step-ai/patient-mobile build
+
+  api-and-website:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    services:
+      postgres:
+        image: postgres:17
+        env: { POSTGRES_USER: stepai, POSTGRES_PASSWORD: stepai, POSTGRES_DB: stepai }
+        ports: ['5432:5432']
+        options: >-
+          --health-cmd "pg_isready -U stepai" --health-interval 5s --health-timeout 5s --health-retries 10
+    env:
+      NODE_ENV: development
+      DATABASE_URL: postgresql://stepai:stepai@localhost:5432/stepai
+      WEB_ORIGIN: http://localhost:3000
+      API_URL: http://localhost:4000
+      NEXT_TELEMETRY_DISABLED: 1
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with: { node-version-file: .nvmrc, cache: pnpm }
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm --filter @step-ai/api test
+      - run: NODE_ENV=production pnpm --filter @step-ai/clinician-web build
+      - run: pnpm --filter @step-ai/clinician-web exec playwright install --with-deps chromium
+      - name: Test the website against a running API
+        run: |
+          export BETTER_AUTH_SECRET="$(openssl rand -base64 32)"
+          pnpm db:migrate
+          SEED_PASSWORD="$(pnpm db:seed | sed -n 's/.*password: //p')"
+          export SEED_PASSWORD
+          node apps/api/dist/main.js &
+          NODE_ENV=production pnpm --filter @step-ai/clinician-web start &
+          curl --silent --fail --retry 30 --retry-delay 1 --retry-all-errors http://localhost:3000/api/v1/health
+          pnpm --filter @step-ai/clinician-web test:e2e

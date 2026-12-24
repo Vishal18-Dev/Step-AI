@@ -1,0 +1,8 @@
+pnpm-lock.yaml
+packages/contracts/openapi.json
+packages/contracts/src/schema.d.ts
+apps/api/src/generated/
+apps/clinician-web/next-env.d.ts
+**/dist/
+**/.next/
+**/.expo/
