@@ -5,7 +5,6 @@ import { z } from 'zod';
 import { AllowRoles } from '../access/access.decorator.js';
 import { CurrentPrincipal, type Principal, requireClinician } from '../access/principal.js';
 import { ApiReturns } from '../common/api-docs.decorator.js';
-import { type PageQuery, pageQuerySchema } from '../common/pagination.js';
 import { requestIdOf } from '../common/request-id.js';
 import { ZodBody, ZodPipe } from '../common/zod-validation.pipe.js';
 import {
@@ -14,6 +13,8 @@ import {
   type Patient,
   type PatientPage,
   patientPageSchema,
+  type PatientQuery,
+  patientQuerySchema,
   patientSchema,
 } from './patient.schemas.js';
 import { PatientsService } from './patients.service.js';
@@ -31,10 +32,16 @@ export class PatientsController {
     schema: { type: 'integer', minimum: 1, maximum: 100, default: 50 },
   })
   @ApiQuery({ name: 'cursor', required: false, schema: { type: 'string', format: 'uuid' } })
+  @ApiQuery({
+    name: 'search',
+    required: false,
+    description: 'Part of the name',
+    schema: { type: 'string', minLength: 1, maxLength: 120 },
+  })
   @ApiReturns(patientPageSchema)
   list(
     @CurrentPrincipal() principal: Principal,
-    @Query(new ZodPipe(pageQuerySchema)) query: PageQuery,
+    @Query(new ZodPipe(patientQuerySchema)) query: PatientQuery,
     @Req() request: Request,
   ): Promise<PatientPage> {
     return this.patients.list(principal, query, requestIdOf(request));

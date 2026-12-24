@@ -1,17 +1,15 @@
 import Link from 'next/link';
 import { getTranslations } from 'next-intl/server';
 import { DashboardPage } from '@/components/dashboard-page';
+import { PatientSearch } from '@/components/patient-search';
+import { patientListQuery } from '@/lib/patient-list-query';
 import { requireClinician, required, serverApi } from '@/lib/server-api';
 
 export default async function PatientsPage({ searchParams }: PageProps<'/patients'>) {
   const me = await requireClinician();
-  const { cursor } = await searchParams;
+  const query = patientListQuery(await searchParams);
   const api = await serverApi();
-  const page = required(
-    await api.GET('/api/v1/patients', {
-      params: { query: typeof cursor === 'string' ? { cursor } : {} },
-    }),
-  );
+  const page = required(await api.GET('/api/v1/patients', { params: { query } }));
   const t = await getTranslations('patients');
   const account = await getTranslations('account');
 
@@ -25,8 +23,9 @@ export default async function PatientsPage({ searchParams }: PageProps<'/patient
         </Link>
       }
     >
+      <PatientSearch search={query.search ?? ''} />
       {page.items.length === 0 ? (
-        <p>{t('empty')}</p>
+        <p>{query.search ? t('noneFound') : t('empty')}</p>
       ) : (
         <div className="table-scroll">
           <table>
@@ -53,7 +52,9 @@ export default async function PatientsPage({ searchParams }: PageProps<'/patient
       )}
       {page.nextCursor && (
         <p>
-          <Link href={{ pathname: '/patients', query: { cursor: page.nextCursor } }}>{t('next')}</Link>
+          <Link href={{ pathname: '/patients', query: { ...query, cursor: page.nextCursor } }}>
+            {t('next')}
+          </Link>
         </p>
       )}
     </DashboardPage>

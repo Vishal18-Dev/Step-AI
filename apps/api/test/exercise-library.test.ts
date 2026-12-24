@@ -107,7 +107,8 @@ describe('changing an approved exercise', () => {
     const old = await offered(id);
     await put(`/exercises/${id}/draft`, content({ name: 'Newer' }), writer).expect(200);
     await approve(id);
-    const { body } = await publishWith(old?.versionId ?? '').expect(409);
+    const { body, status } = await publishWith(old?.versionId ?? '');
+    expect(status).toBe(409);
     expect(body.error.code).toBe('EXERCISE_NOT_APPROVED');
   });
 
@@ -132,11 +133,13 @@ describe('changing an approved exercise', () => {
   });
 });
 
-function publishWith(exerciseVersionId: string) {
+async function publishWith(exerciseVersionId: string) {
+  const current = await h.get(`/patients/${h.people.patientB.id}/program`, writer);
   const noDosage = { sets: null, durationSeconds: null, restSeconds: null, intensity: null };
   return h.post(
     `/patients/${h.people.patientB.id}/program/versions`,
     {
+      replacesVersionId: current.body.program?.versionId ?? null,
       name: 'Test program',
       startsOn: '2026-01-05',
       weeks: 1,
@@ -158,11 +161,11 @@ it('retiring hides an exercise from new programs but not from existing ones', as
   const { id } = await create({ precautions: 'Test precaution' });
   await approve(id);
   const versionId = (await offered(id))?.versionId ?? '';
-  await publishWith(versionId).expect(200);
+  expect((await publishWith(versionId)).status).toBe(200);
 
   await put(`/exercises/${id}/retirement`, { retired: true }, approver).expect(200);
   expect(await offered(id)).toBeUndefined();
-  await publishWith(versionId).expect(409);
+  expect((await publishWith(versionId)).status).toBe(409);
   const { body } = await h.get(`/patients/${h.people.patientB.id}/program`, writer).expect(200);
   expect(body.program.sessions[0].exercises[0]).toMatchObject({
     name: 'Test exercise',

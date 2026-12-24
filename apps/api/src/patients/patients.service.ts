@@ -2,10 +2,10 @@ import { Injectable } from '@nestjs/common';
 import { PatientAccessService } from '../access/patient-access.service.js';
 import type { Principal } from '../access/principal.js';
 import { AuditService } from '../audit/audit.service.js';
-import { type PageQuery, pageArgs, toPage } from '../common/pagination.js';
+import { pageArgs, toPage } from '../common/pagination.js';
 import { PrismaService } from '../database/prisma.service.js';
 import type { Prisma } from '../generated/prisma/client.js';
-import type { NewPatient, Patient, PatientPage } from './patient.schemas.js';
+import type { NewPatient, Patient, PatientPage, PatientQuery } from './patient.schemas.js';
 
 @Injectable()
 export class PatientsService {
@@ -15,12 +15,14 @@ export class PatientsService {
     private readonly audit: AuditService,
   ) {}
 
-  async list(principal: Principal, query: PageQuery, requestId?: string): Promise<PatientPage> {
+  async list(principal: Principal, query: PatientQuery, requestId?: string): Promise<PatientPage> {
     const scope = this.access.scope(principal);
     if (!scope) return { items: [], nextCursor: null };
 
     const rows = await this.prisma.patientProfile.findMany({
-      where: scope,
+      where: {
+        AND: [scope, query.search ? { displayName: { contains: query.search, mode: 'insensitive' } } : {}],
+      },
       include: withOpenInvitation,
       orderBy: [{ displayName: 'asc' }, { id: 'asc' }],
       ...pageArgs(query),

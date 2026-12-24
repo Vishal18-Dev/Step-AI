@@ -10,9 +10,10 @@ export default async function PatientPage({ params }: PageProps<'/patients/[pati
   const me = await requireClinician();
   const path = { patientId: (await params).patientId };
   const api = await serverApi();
-  const [patient, { program }, sessions] = await Promise.all([
+  const [patient, { program }, history, sessions] = await Promise.all([
     api.GET('/api/v1/patients/{patientId}', { params: { path } }).then(required),
     api.GET('/api/v1/patients/{patientId}/program', { params: { path } }).then(required),
+    api.GET('/api/v1/patients/{patientId}/program/versions', { params: { path } }).then(required),
     api.GET('/api/v1/patients/{patientId}/sessions', { params: { path } }).then(required),
   ]);
 
@@ -42,6 +43,28 @@ export default async function PatientPage({ params }: PageProps<'/patients/[pati
           </Link>
         </div>
         {program ? <ProgramSummary program={program} /> : <p>{t('program.none')}</p>}
+        {history.items.length > 1 && (
+          <>
+            <h3 className="after-panel">{t('programHistory.title')}</h3>
+            <ul>
+              {history.items
+                .filter((version) => !version.current)
+                .map((version) => (
+                  <li key={version.versionId}>
+                    <Link href={`/patients/${patient.id}/program/versions/${version.versionId}`}>
+                      {t('programHistory.version', { number: version.versionNumber, name: version.name })}
+                    </Link>{' '}
+                    <span className="help">
+                      {t('programHistory.published', {
+                        name: version.publishedBy,
+                        date: format.dateTime(new Date(version.publishedAt), { dateStyle: 'medium' }),
+                      })}
+                    </span>
+                  </li>
+                ))}
+            </ul>
+          </>
+        )}
       </section>
 
       <section>

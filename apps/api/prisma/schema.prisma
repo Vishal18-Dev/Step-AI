@@ -151,6 +151,7 @@ model ClinicianProfile {
   user              User                @relation(fields: [userId], references: [id], onDelete: Restrict)
   assignments       PatientAssignment[]
   invitations       Invitation[]
+  programVersions   ProgramVersion[]
   exercisesWritten  ExerciseVersion[]   @relation("writtenBy")
   exercisesApproved ExerciseVersion[]   @relation("approvedBy")
 
@@ -282,6 +283,7 @@ model ProgramVersion {
   publishedAt   DateTime? @map("published_at") @db.Timestamptz(3)
   createdAt     DateTime  @default(now()) @map("created_at") @db.Timestamptz(3)
 
+  createdBy   ClinicianProfile    @relation(fields: [createdById], references: [id], onDelete: Restrict)
   program     Program             @relation(fields: [programId], references: [id], onDelete: Restrict)
   sessions    PrescribedSession[]
   assignments ProgramAssignment[]
