@@ -146,6 +146,8 @@ async function publishWith(exerciseVersionId: string) {
       sessions: [
         {
           name: 'Test session',
+          kind: 'session',
+          timesPerDay: 1,
           weekdays: [1],
           fromWeek: 1,
           toWeek: 1,

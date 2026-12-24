@@ -12,7 +12,7 @@ const app = await createApp({
   BETTER_AUTH_SECRET: 'only-used-to-export-the-api-description',
   WEB_ORIGIN: 'http://localhost:3000',
   CORS_ORIGINS: [],
-  ALLOW_PLACEHOLDER_EXERCISES: false,
+  ALLOW_PLACEHOLDER_CONTENT: true,
   MEDIA_ENDPOINT: 'http://localhost:7070',
   MEDIA_REGION: 'us-east-1',
   MEDIA_BUCKET: 'exercise-media',

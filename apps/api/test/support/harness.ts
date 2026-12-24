@@ -19,7 +19,7 @@ export function testEnv(database: string): Env {
     BETTER_AUTH_SECRET: 'test-only-secret-with-enough-characters',
     WEB_ORIGIN: 'http://localhost:3000',
     CORS_ORIGINS: [],
-    ALLOW_PLACEHOLDER_EXERCISES: true,
+    ALLOW_PLACEHOLDER_CONTENT: true,
     MEDIA_ENDPOINT: process.env.TEST_MEDIA_ENDPOINT ?? 'http://localhost:7070',
     MEDIA_REGION: 'us-east-1',
     MEDIA_BUCKET: 'exercise-media-test',

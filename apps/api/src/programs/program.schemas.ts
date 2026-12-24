@@ -1,5 +1,7 @@
 import { z } from 'zod';
 import { isoDateSchema } from '../common/dates.js';
+import { exerciseMediaSchema } from '../exercises/exercise.schemas.js';
+import { PrescribedKind } from '../generated/prisma/enums.js';
 
 const count = (max: number) => z.number().int().min(1).max(max).nullable();
 
@@ -19,6 +21,9 @@ const weekdays = z
   .refine((days) => new Set(days).size === days.length, 'has a repeated day')
   .meta({ description: 'ISO weekdays: 1 is Monday and 7 is Sunday' });
 
+const kind = z.enum(PrescribedKind).meta({ description: 'A snack is a short activity, reported separately' });
+const timesPerDay = z.number().int().min(1).max(12);
+
 const week = z.number().int().min(1).max(52);
 
 export const newProgramVersionSchema = z
@@ -34,6 +39,8 @@ export const newProgramVersionSchema = z
         z
           .object({
             name: z.string().trim().min(1).max(120),
+            kind,
+            timesPerDay,
             weekdays,
             fromWeek: week,
             toWeek: week,
@@ -48,6 +55,10 @@ export const newProgramVersionSchema = z
               )
               .min(1)
               .max(50),
+          })
+          .refine((session) => session.kind === 'snack' || session.timesPerDay === 1, {
+            message: 'can be more than once only for a snack',
+            path: ['timesPerDay'],
           })
           .refine((session) => session.toWeek >= session.fromWeek, {
             message: 'ends before it starts',
@@ -67,6 +78,8 @@ export const prescribedSessionSchema = z
   .object({
     id: z.uuid(),
     name: z.string(),
+    kind,
+    timesPerDay,
     weekdays: z.array(z.number().int()),
     fromWeek: z.number().int(),
     toWeek: z.number().int(),
@@ -79,6 +92,7 @@ export const prescribedSessionSchema = z
           name: z.string(),
           instructions: z.string(),
           precautions: z.string().nullable(),
+          media: exerciseMediaSchema.nullable(),
           isPlaceholder: z.boolean(),
           sets: z.number().int().nullable(),
           repetitions: z.number().int().nullable(),
@@ -98,6 +112,11 @@ export const programSchema = z
     name: z.string(),
     weeks: z.number().int(),
     startsOn: isoDateSchema,
+    currentWeek: z.number().int().nullable().meta({
+      description: "Null before the first day and after the last week, in the patient's calendar",
+    }),
+    publishedBy: z.string(),
+    publishedAt: z.iso.datetime(),
     sessions: z.array(prescribedSessionSchema),
   })
   .meta({ id: 'Program' });

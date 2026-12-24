@@ -135,6 +135,8 @@ model PatientProfile {
   programs           Program[]
   programAssignments ProgramAssignment[]
   exerciseSessions   ExerciseSession[]
+  discomfortReports  DiscomfortReport[]
+  privacyAcceptances PrivacyAcceptance[]
 
   @@map("patient_profiles")
 }
@@ -292,15 +294,24 @@ model ProgramVersion {
   @@map("program_versions")
 }
 
+enum PrescribedKind {
+  session
+  /// A short activity, done one or more times on its days and reported separately from sessions.
+  snack
+}
+
 /// A session to do on certain weekdays, during a range of program weeks.
 model PrescribedSession {
-  id               String @id @default(uuid()) @db.Uuid
-  programVersionId String @map("program_version_id") @db.Uuid
+  id               String         @id @default(uuid()) @db.Uuid
+  programVersionId String         @map("program_version_id") @db.Uuid
   name             String
   /// ISO weekdays: 1 is Monday and 7 is Sunday.
   weekdays         Int[]
-  fromWeek         Int    @map("from_week")
-  toWeek           Int    @map("to_week")
+  fromWeek         Int            @map("from_week")
+  toWeek           Int            @map("to_week")
+  kind             PrescribedKind @default(session)
+  /// More than one only for a snack.
+  timesPerDay      Int            @default(1) @map("times_per_day")
 
   programVersion ProgramVersion       @relation(fields: [programVersionId], references: [id], onDelete: Restrict)
   exercises      PrescribedExercise[]
@@ -365,6 +376,12 @@ enum ExerciseResult {
   skipped
 }
 
+enum Difficulty {
+  easy
+  manageable
+  hard
+}
+
 /// The phone creates the id, so sending the same session twice has no second effect.
 /// A trigger locks the row once it is submitted.
 model ExerciseSession {
@@ -374,18 +391,24 @@ model ExerciseSession {
   prescribedSessionId String        @map("prescribed_session_id") @db.Uuid
   /// The planned day, in the patient's own calendar.
   scheduledOn         DateTime      @map("scheduled_on") @db.Date
+  /// Which of the day's times this was, counting from 1.
+  occurrence          Int           @default(1)
   status              SessionStatus @default(in_progress)
   /// Times ending in "At" are from the phone; "ReceivedAt" times are from the server.
   startedAt           DateTime      @map("started_at") @db.Timestamptz(3)
   startReceivedAt     DateTime      @default(now()) @map("start_received_at") @db.Timestamptz(3)
   submittedAt         DateTime?     @map("submitted_at") @db.Timestamptz(3)
   submitReceivedAt    DateTime?     @map("submit_received_at") @db.Timestamptz(3)
+  /// What the patient said about the session as a whole. Both are optional.
+  difficulty          Difficulty?
+  comment             String?
 
-  patient           PatientProfile    @relation(fields: [patientId], references: [id], onDelete: Restrict)
-  prescribedSession PrescribedSession @relation(fields: [prescribedSessionId], references: [id], onDelete: Restrict)
+  patient           PatientProfile     @relation(fields: [patientId], references: [id], onDelete: Restrict)
+  prescribedSession PrescribedSession  @relation(fields: [prescribedSessionId], references: [id], onDelete: Restrict)
   records           ExerciseRecord[]
+  discomfortReports DiscomfortReport[]
 
-  @@unique([patientId, prescribedSessionId, scheduledOn])
+  @@unique([patientId, prescribedSessionId, scheduledOn, occurrence])
   @@index([patientId, scheduledOn])
   @@map("exercise_sessions")
 }
@@ -406,6 +429,38 @@ model ExerciseRecord {
 
   @@index([sessionId, prescribedExerciseId])
   @@map("exercise_records")
+}
+
+/// What a patient said about discomfort, in or outside a session. Append-only.
+model DiscomfortReport {
+  id         String   @id @db.Uuid
+  patientId  String   @map("patient_id") @db.Uuid
+  sessionId  String?  @map("session_id") @db.Uuid
+  /// The wording they chose, as it was shown to them.
+  options    String[]
+  comment    String?
+  reportedAt DateTime @map("reported_at") @db.Timestamptz(3)
+  receivedAt DateTime @default(now()) @map("received_at") @db.Timestamptz(3)
+
+  patient PatientProfile   @relation(fields: [patientId], references: [id], onDelete: Restrict)
+  session ExerciseSession? @relation(fields: [sessionId], references: [id], onDelete: Restrict)
+
+  @@index([patientId, receivedAt])
+  @@map("discomfort_reports")
+}
+
+/// Which version of the privacy notice a patient accepted, and when. Append-only.
+model PrivacyAcceptance {
+  id         String   @id @default(uuid()) @db.Uuid
+  patientId  String   @map("patient_id") @db.Uuid
+  version    String
+  acceptedAt DateTime @map("accepted_at") @db.Timestamptz(3)
+  receivedAt DateTime @default(now()) @map("received_at") @db.Timestamptz(3)
+
+  patient PatientProfile @relation(fields: [patientId], references: [id], onDelete: Restrict)
+
+  @@unique([patientId, version])
+  @@map("privacy_acceptances")
 }
 
 // ---------------------------------------------------------------------------

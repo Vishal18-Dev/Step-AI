@@ -40,7 +40,7 @@ A clinician creates a patient, then an invitation code to hand over. The code is
 | All skipped   | Skipped             |
 | Anything else | Partially completed |
 
-The one placeholder exercise has had no clinical review, and can be prescribed only where `ALLOW_PLACEHOLDER_EXERCISES` is on. Keep that off for real patients.
+The one placeholder exercise has had no clinical review, and can be prescribed only where `ALLOW_PLACEHOLDER_CONTENT` is on. Keep that off for real patients.
 
 ## Exercise library
 

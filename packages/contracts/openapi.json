@@ -973,6 +973,62 @@
         ]
       }
     },
+    "/api/v1/patients/{patientId}/progress": {
+      "get": {
+        "operationId": "Sessions_progress",
+        "parameters": [
+          {
+            "name": "patientId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "weekOf",
+            "required": false,
+            "in": "query",
+            "description": "Any day of the week to show. The current week if left out.",
+            "schema": {
+              "type": "string",
+              "format": "date"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Progress"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "tags": [
+          "sessions"
+        ]
+      }
+    },
     "/api/v1/patients/{patientId}/sessions": {
       "get": {
         "operationId": "Sessions_list",
@@ -1220,6 +1276,264 @@
         ],
         "tags": [
           "sessions"
+        ]
+      }
+    },
+    "/api/v1/patients/{patientId}/onboarding": {
+      "get": {
+        "operationId": "Onboarding_get",
+        "parameters": [
+          {
+            "name": "patientId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Onboarding"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "tags": [
+          "onboarding"
+        ]
+      }
+    },
+    "/api/v1/patients/{patientId}/onboarding/privacy": {
+      "post": {
+        "operationId": "Onboarding_acceptPrivacy",
+        "parameters": [
+          {
+            "name": "patientId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PrivacyAcceptance"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Onboarding"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "tags": [
+          "onboarding"
+        ]
+      }
+    },
+    "/api/v1/patients/{patientId}/discomfort-reports": {
+      "post": {
+        "operationId": "Discomfort_create",
+        "parameters": [
+          {
+            "name": "patientId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/NewDiscomfortReport"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DiscomfortReport"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "tags": [
+          "discomfort"
+        ]
+      },
+      "get": {
+        "operationId": "Discomfort_list",
+        "parameters": [
+          {
+            "name": "patientId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "cursor",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "limit",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 100,
+              "default": 50
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DiscomfortReportPage"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "tags": [
+          "discomfort"
+        ]
+      }
+    },
+    "/api/v1/wording": {
+      "get": {
+        "operationId": "Wording_get",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Wording"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "tags": [
+          "wording"
         ]
       }
     },
@@ -2021,6 +2335,21 @@
             "format": "date",
             "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$"
           },
+          "currentWeek": {
+            "nullable": true,
+            "description": "Null before the first day and after the last week, in the patient's calendar",
+            "type": "integer",
+            "minimum": -9007199254740991,
+            "maximum": 9007199254740991
+          },
+          "publishedBy": {
+            "type": "string"
+          },
+          "publishedAt": {
+            "type": "string",
+            "format": "date-time",
+            "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
+          },
           "sessions": {
             "type": "array",
             "items": {
@@ -2034,6 +2363,9 @@
           "name",
           "weeks",
           "startsOn",
+          "currentWeek",
+          "publishedBy",
+          "publishedAt",
           "sessions"
         ],
         "additionalProperties": false
@@ -2048,6 +2380,19 @@
           },
           "name": {
             "type": "string"
+          },
+          "kind": {
+            "type": "string",
+            "enum": [
+              "session",
+              "snack"
+            ],
+            "description": "A snack is a short activity, reported separately"
+          },
+          "timesPerDay": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 12
           },
           "weekdays": {
             "type": "array",
@@ -2077,6 +2422,8 @@
         "required": [
           "id",
           "name",
+          "kind",
+          "timesPerDay",
           "weekdays",
           "fromWeek",
           "toWeek",
@@ -2111,6 +2458,14 @@
           "precautions": {
             "nullable": true,
             "type": "string"
+          },
+          "media": {
+            "nullable": true,
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/ExerciseMedia"
+              }
+            ]
           },
           "isPlaceholder": {
             "type": "boolean"
@@ -2151,6 +2506,7 @@
           "name",
           "instructions",
           "precautions",
+          "media",
           "isPlaceholder",
           "sets",
           "repetitions",
@@ -2263,6 +2619,19 @@
                   "minLength": 1,
                   "maxLength": 120
                 },
+                "kind": {
+                  "type": "string",
+                  "enum": [
+                    "session",
+                    "snack"
+                  ],
+                  "description": "A snack is a short activity, reported separately"
+                },
+                "timesPerDay": {
+                  "type": "integer",
+                  "minimum": 1,
+                  "maximum": 12
+                },
                 "weekdays": {
                   "minItems": 1,
                   "maxItems": 7,
@@ -2340,6 +2709,8 @@
               },
               "required": [
                 "name",
+                "kind",
+                "timesPerDay",
                 "weekdays",
                 "fromWeek",
                 "toWeek",
@@ -2382,12 +2753,24 @@
                 "type": "integer",
                 "minimum": -9007199254740991,
                 "maximum": 9007199254740991
+              },
+              "versionNumber": {
+                "type": "integer",
+                "minimum": -9007199254740991,
+                "maximum": 9007199254740991
+              },
+              "publishedAt": {
+                "type": "string",
+                "format": "date-time",
+                "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
               }
             },
             "required": [
               "name",
               "week",
-              "weeks"
+              "weeks",
+              "versionNumber",
+              "publishedAt"
             ],
             "additionalProperties": false
           },
@@ -2411,6 +2794,12 @@
           "prescribed": {
             "$ref": "#/components/schemas/PrescribedSession"
           },
+          "occurrence": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 12,
+            "description": "Which of the day's times this is, counting from 1. Always 1 except for snacks."
+          },
           "performed": {
             "nullable": true,
             "allOf": [
@@ -2422,6 +2811,7 @@
         },
         "required": [
           "prescribed",
+          "occurrence",
           "performed"
         ],
         "additionalProperties": false
@@ -2441,6 +2831,19 @@
           },
           "name": {
             "type": "string"
+          },
+          "kind": {
+            "type": "string",
+            "enum": [
+              "session",
+              "snack"
+            ]
+          },
+          "occurrence": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 12,
+            "description": "Which of the day's times this is, counting from 1. Always 1 except for snacks."
           },
           "programVersionNumber": {
             "type": "integer",
@@ -2472,6 +2875,19 @@
             "format": "date-time",
             "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
           },
+          "difficulty": {
+            "nullable": true,
+            "type": "string",
+            "enum": [
+              "easy",
+              "manageable",
+              "hard"
+            ]
+          },
+          "comment": {
+            "nullable": true,
+            "type": "string"
+          },
           "exercises": {
             "type": "array",
             "items": {
@@ -2483,11 +2899,15 @@
           "id",
           "prescribedSessionId",
           "name",
+          "kind",
+          "occurrence",
           "programVersionNumber",
           "scheduledOn",
           "status",
           "startedAt",
           "submittedAt",
+          "difficulty",
+          "comment",
           "exercises"
         ],
         "additionalProperties": false
@@ -2517,6 +2937,88 @@
           "prescribedExerciseId",
           "name",
           "result"
+        ],
+        "additionalProperties": false
+      },
+      "Progress": {
+        "type": "object",
+        "properties": {
+          "today": {
+            "type": "string",
+            "format": "date",
+            "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$"
+          },
+          "days": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ProgressDay"
+            },
+            "description": "Seven days, starting on Monday"
+          }
+        },
+        "required": [
+          "today",
+          "days"
+        ],
+        "additionalProperties": false
+      },
+      "ProgressDay": {
+        "type": "object",
+        "properties": {
+          "date": {
+            "type": "string",
+            "format": "date",
+            "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$"
+          },
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ProgressItem"
+            }
+          }
+        },
+        "required": [
+          "date",
+          "items"
+        ],
+        "additionalProperties": false
+      },
+      "ProgressItem": {
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string"
+          },
+          "kind": {
+            "type": "string",
+            "enum": [
+              "session",
+              "snack"
+            ]
+          },
+          "occurrence": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 12,
+            "description": "Which of the day's times this is, counting from 1. Always 1 except for snacks."
+          },
+          "status": {
+            "nullable": true,
+            "description": "Null when nothing was recorded. Whether that counts as missed is not decided here.",
+            "type": "string",
+            "enum": [
+              "in_progress",
+              "completed",
+              "partially_completed",
+              "skipped"
+            ]
+          }
+        },
+        "required": [
+          "name",
+          "kind",
+          "occurrence",
+          "status"
         ],
         "additionalProperties": false
       },
@@ -2560,6 +3062,13 @@
             "type": "string",
             "format": "date",
             "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$"
+          },
+          "occurrence": {
+            "default": 1,
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 12,
+            "description": "Which of the day's times this is, counting from 1. Always 1 except for snacks."
           },
           "startedAt": {
             "type": "string",
@@ -2616,11 +3125,239 @@
             "type": "string",
             "format": "date-time",
             "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z|([+-](?:[01]\\d|2[0-3]):[0-5]\\d)))$"
+          },
+          "difficulty": {
+            "nullable": true,
+            "type": "string",
+            "enum": [
+              "easy",
+              "manageable",
+              "hard"
+            ]
+          },
+          "comment": {
+            "nullable": true,
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 2000
           }
         },
         "required": [
-          "submittedAt"
+          "submittedAt",
+          "difficulty",
+          "comment"
         ]
+      },
+      "Onboarding": {
+        "type": "object",
+        "properties": {
+          "privacyAccepted": {
+            "type": "boolean",
+            "description": "Whether they accepted the current privacy notice"
+          },
+          "displayName": {
+            "type": "string"
+          },
+          "timezone": {
+            "type": "string"
+          },
+          "clinicians": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          }
+        },
+        "required": [
+          "privacyAccepted",
+          "displayName",
+          "timezone",
+          "clinicians"
+        ],
+        "additionalProperties": false
+      },
+      "PrivacyAcceptance": {
+        "type": "object",
+        "properties": {
+          "version": {
+            "type": "string"
+          },
+          "acceptedAt": {
+            "type": "string",
+            "format": "date-time",
+            "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z|([+-](?:[01]\\d|2[0-3]):[0-5]\\d)))$"
+          }
+        },
+        "required": [
+          "version",
+          "acceptedAt"
+        ]
+      },
+      "NewDiscomfortReport": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$",
+            "description": "Created by the client. Repeating it has no second effect."
+          },
+          "sessionId": {
+            "nullable": true,
+            "type": "string",
+            "format": "uuid",
+            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+          },
+          "optionIds": {
+            "maxItems": 50,
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "comment": {
+            "nullable": true,
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 2000
+          },
+          "reportedAt": {
+            "type": "string",
+            "format": "date-time",
+            "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z|([+-](?:[01]\\d|2[0-3]):[0-5]\\d)))$"
+          }
+        },
+        "required": [
+          "id",
+          "sessionId",
+          "optionIds",
+          "comment",
+          "reportedAt"
+        ]
+      },
+      "DiscomfortReport": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+          },
+          "sessionId": {
+            "nullable": true,
+            "type": "string",
+            "format": "uuid",
+            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+          },
+          "options": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "The wording the patient chose"
+          },
+          "comment": {
+            "nullable": true,
+            "type": "string"
+          },
+          "reportedAt": {
+            "type": "string",
+            "format": "date-time",
+            "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
+          }
+        },
+        "required": [
+          "id",
+          "sessionId",
+          "options",
+          "comment",
+          "reportedAt"
+        ],
+        "additionalProperties": false
+      },
+      "DiscomfortReportPage": {
+        "type": "object",
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/DiscomfortReport"
+            }
+          },
+          "nextCursor": {
+            "nullable": true,
+            "type": "string",
+            "format": "uuid",
+            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+          }
+        },
+        "required": [
+          "items",
+          "nextCursor"
+        ],
+        "additionalProperties": false
+      },
+      "Wording": {
+        "type": "object",
+        "properties": {
+          "isPlaceholder": {
+            "type": "boolean"
+          },
+          "privacy": {
+            "type": "object",
+            "properties": {
+              "version": {
+                "type": "string"
+              },
+              "text": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "version",
+              "text"
+            ],
+            "additionalProperties": false
+          },
+          "discomfort": {
+            "type": "object",
+            "properties": {
+              "message": {
+                "type": "string"
+              },
+              "options": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "properties": {
+                    "id": {
+                      "type": "string"
+                    },
+                    "label": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "id",
+                    "label"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            },
+            "required": [
+              "message",
+              "options"
+            ],
+            "additionalProperties": false
+          }
+        },
+        "required": [
+          "isPlaceholder",
+          "privacy",
+          "discomfort"
+        ],
+        "additionalProperties": false
       },
       "PatientPage": {
         "type": "object",

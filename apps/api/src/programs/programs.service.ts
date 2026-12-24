@@ -3,12 +3,15 @@ import { PatientAccessService } from '../access/patient-access.service.js';
 import type { Principal } from '../access/principal.js';
 import { AuditService } from '../audit/audit.service.js';
 import { ApiError } from '../common/api-error.js';
-import { fromDateColumn, toDateColumn } from '../common/dates.js';
+import { dayInTimezone, fromDateColumn, toDateColumn } from '../common/dates.js';
 import { ENV, type Env } from '../config/env.js';
 import { PrismaService } from '../database/prisma.service.js';
 import { findPrescribable } from '../exercises/prescribable.js';
 import type { Prisma } from '../generated/prisma/client.js';
+import { mediaView } from '../media/media-links.js';
+import { MediaStorage } from '../media/media-storage.js';
 import { lockPatient } from '../patients/lock-patient.js';
+import { programWeek } from './schedule.js';
 import type { NewProgramVersion, PrescribedSession, Program, ProgramHistory } from './program.schemas.js';
 
 @Injectable()
@@ -17,6 +20,7 @@ export class ProgramsService {
     private readonly prisma: PrismaService,
     private readonly access: PatientAccessService,
     private readonly audit: AuditService,
+    private readonly storage: MediaStorage,
     @Inject(ENV) private readonly env: Env,
   ) {}
 
@@ -73,17 +77,34 @@ export class ProgramsService {
   private async findAssigned(where: Prisma.ProgramAssignmentWhereInput): Promise<Program | null> {
     const assignment = await this.prisma.programAssignment.findFirst({
       where,
-      include: { programVersion: { include: { sessions: sessionsWithExercises } } },
+      include: assignedProgram,
     });
-    if (!assignment) return null;
-    const { programVersion: version } = assignment;
+    return assignment && this.toProgram(assignment);
+  }
+
+  /** The program the patient followed on each assignment, newest first. For working out past days. */
+  async findAssignments(patientId: string): Promise<AssignmentRow[]> {
+    return this.prisma.programAssignment.findMany({
+      where: { patientId },
+      orderBy: { assignedAt: 'desc' },
+      include: assignedProgram,
+    });
+  }
+
+  private async toProgram(assignment: AssignmentRow): Promise<Program> {
+    const { programVersion: version, patient } = assignment;
+    const startsOn = fromDateColumn(assignment.startsOn);
+    const today = dayInTimezone(new Date(), patient.timezone);
     return {
       versionId: version.id,
       versionNumber: version.versionNumber,
       name: version.name,
       weeks: version.weeks,
-      startsOn: fromDateColumn(assignment.startsOn),
-      sessions: version.sessions.map(toPrescribedSession),
+      startsOn,
+      currentWeek: programWeek({ startsOn, weeks: version.weeks }, today),
+      publishedBy: version.createdBy.displayName,
+      publishedAt: assignment.assignedAt.toISOString(),
+      sessions: await Promise.all(version.sessions.map((row) => this.toPrescribedSession(row))),
     };
   }
 
@@ -154,6 +175,35 @@ export class ProgramsService {
     return program;
   }
 
+  async toPrescribedSession(row: PrescribedSessionRow): Promise<PrescribedSession> {
+    return {
+      id: row.id,
+      name: row.name,
+      kind: row.kind,
+      timesPerDay: row.timesPerDay,
+      weekdays: row.weekdays,
+      fromWeek: row.fromWeek,
+      toWeek: row.toWeek,
+      exercises: await Promise.all(
+        row.exercises.map(async ({ exerciseVersion: version, ...item }) => ({
+          id: item.id,
+          exerciseId: version.exerciseId,
+          exerciseVersionId: version.id,
+          name: version.name,
+          instructions: version.instructions,
+          precautions: version.precautions,
+          media: await mediaView(this.storage, version),
+          isPlaceholder: version.isPlaceholder,
+          sets: item.sets,
+          repetitions: item.repetitions,
+          durationSeconds: item.durationSeconds,
+          restSeconds: item.restSeconds,
+          intensity: item.intensity,
+        })),
+      ),
+    };
+  }
+
   private async recordViewed(principal: Principal, patientId: string, requestId?: string): Promise<void> {
     await this.audit.record({
       action: 'program.viewed',
@@ -192,31 +242,20 @@ export class ProgramsService {
 
 export const sessionsWithExercises = {
   orderBy: [{ fromWeek: 'asc' }, { name: 'asc' }, { id: 'asc' }],
-  include: { exercises: { orderBy: { position: 'asc' }, include: { exerciseVersion: true } } },
+  include: {
+    exercises: {
+      orderBy: { position: 'asc' },
+      include: { exerciseVersion: { include: { media: true } } },
+    },
+  },
 } satisfies Prisma.ProgramVersion$sessionsArgs;
 
-type SessionRow = Prisma.PrescribedSessionGetPayload<{ include: typeof sessionsWithExercises.include }>;
+const assignedProgram = {
+  patient: { select: { timezone: true } },
+  programVersion: {
+    include: { sessions: sessionsWithExercises, createdBy: { select: { displayName: true } } },
+  },
+} satisfies Prisma.ProgramAssignmentInclude;
 
-export function toPrescribedSession(row: SessionRow): PrescribedSession {
-  return {
-    id: row.id,
-    name: row.name,
-    weekdays: row.weekdays,
-    fromWeek: row.fromWeek,
-    toWeek: row.toWeek,
-    exercises: row.exercises.map((item) => ({
-      id: item.id,
-      exerciseId: item.exerciseVersion.exerciseId,
-      exerciseVersionId: item.exerciseVersionId,
-      name: item.exerciseVersion.name,
-      instructions: item.exerciseVersion.instructions,
-      precautions: item.exerciseVersion.precautions,
-      isPlaceholder: item.exerciseVersion.isPlaceholder,
-      sets: item.sets,
-      repetitions: item.repetitions,
-      durationSeconds: item.durationSeconds,
-      restSeconds: item.restSeconds,
-      intensity: item.intensity,
-    })),
-  };
-}
+export type AssignmentRow = Prisma.ProgramAssignmentGetPayload<{ include: typeof assignedProgram }>;
+export type PrescribedSessionRow = AssignmentRow['programVersion']['sessions'][number];
