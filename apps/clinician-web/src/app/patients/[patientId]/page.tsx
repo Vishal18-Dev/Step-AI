@@ -10,11 +10,12 @@ export default async function PatientPage({ params }: PageProps<'/patients/[pati
   const me = await requireClinician();
   const path = { patientId: (await params).patientId };
   const api = await serverApi();
-  const [patient, { program }, history, sessions] = await Promise.all([
+  const [patient, { program }, history, sessions, discomfort] = await Promise.all([
     api.GET('/api/v1/patients/{patientId}', { params: { path } }).then(required),
     api.GET('/api/v1/patients/{patientId}/program', { params: { path } }).then(required),
     api.GET('/api/v1/patients/{patientId}/program/versions', { params: { path } }).then(required),
     api.GET('/api/v1/patients/{patientId}/sessions', { params: { path } }).then(required),
+    api.GET('/api/v1/patients/{patientId}/discomfort-reports', { params: { path } }).then(required),
   ]);
 
   const t = await getTranslations();
@@ -68,6 +69,40 @@ export default async function PatientPage({ params }: PageProps<'/patients/[pati
       </section>
 
       <section>
+        <h2>{t('discomfort.title')}</h2>
+        {discomfort.items.length === 0 ? (
+          <p>{t('discomfort.none')}</p>
+        ) : (
+          <ul>
+            {discomfort.items.map((report) => (
+              <li key={report.id}>
+                <strong>
+                  {format.dateTime(new Date(report.reportedAt), {
+                    dateStyle: 'medium',
+                    timeStyle: 'short',
+                    timeZone: patient.timezone,
+                  })}
+                </strong>{' '}
+                {report.sessionId && <span className="help">{t('discomfort.duringSession')}</span>}
+                {report.options.length > 0 && (
+                  <>
+                    <br />
+                    {format.list(report.options)}
+                  </>
+                )}
+                {report.comment && (
+                  <>
+                    <br />
+                    {t('sessions.quoted', { comment: report.comment })}
+                  </>
+                )}
+              </li>
+            ))}
+          </ul>
+        )}
+      </section>
+
+      <section>
         <h2>{t('sessions.title')}</h2>
         {sessions.items.length === 0 ? (
           <p>{t('sessions.none')}</p>
@@ -80,6 +115,7 @@ export default async function PatientPage({ params }: PageProps<'/patients/[pati
                   <th scope="col">{t('sessions.session')}</th>
                   <th scope="col">{t('sessions.status')}</th>
                   <th scope="col">{t('sessions.exercises')}</th>
+                  <th scope="col">{t('sessions.feedback')}</th>
                 </tr>
               </thead>
               <tbody>
@@ -90,6 +126,9 @@ export default async function PatientPage({ params }: PageProps<'/patients/[pati
                       {session.name}
                       <br />
                       <span className="help">
+                        {session.kind === 'snack' && (
+                          <>{t('sessions.snack', { number: session.occurrence })} · </>
+                        )}
                         {t('program.version', { number: session.programVersionNumber })}
                       </span>
                     </td>
@@ -105,6 +144,11 @@ export default async function PatientPage({ params }: PageProps<'/patients/[pati
                           </li>
                         ))}
                       </ul>
+                    </td>
+                    <td>
+                      {session.difficulty && t(`difficulty.${session.difficulty}`)}
+                      {session.difficulty && session.comment && <br />}
+                      {session.comment && t('sessions.quoted', { comment: session.comment })}
                     </td>
                   </tr>
                 ))}

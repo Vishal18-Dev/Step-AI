@@ -1,4 +1,4 @@
-import type { ExerciseChoice, NewProgramVersion, Program } from '@step-ai/contracts';
+import type { ExerciseChoice, NewProgramVersion, PrescribedSession, Program } from '@step-ai/contracts';
 
 /** A program while it is being written. Numbers stay as typed text until it is published. */
 export interface ProgramDraft {
@@ -10,6 +10,9 @@ export interface ProgramDraft {
 export interface SessionDraft {
   key: string;
   name: string;
+  kind: PrescribedSession['kind'];
+  /** Only used for a snack. */
+  timesPerDay: string;
   weekdays: number[];
   fromWeek: string;
   toWeek: string;
@@ -54,6 +57,8 @@ export function emptySession(weeks: string): SessionDraft {
   return {
     key: newKey(),
     name: '',
+    kind: 'session',
+    timesPerDay: '1',
     weekdays: [],
     fromWeek: '1',
     toWeek: weeks,
@@ -79,6 +84,8 @@ export function draftFrom(program: Program | null, keepStart: boolean): ProgramD
     sessions: program.sessions.map((session) => ({
       key: session.id,
       name: session.name,
+      kind: session.kind,
+      timesPerDay: String(session.timesPerDay),
       weekdays: session.weekdays,
       fromWeek: String(session.fromWeek),
       toWeek: String(session.toWeek),
@@ -140,6 +147,8 @@ export function toRequest(
     weeks: Number(draft.weeks),
     sessions: draft.sessions.map((session) => ({
       name: session.name,
+      kind: session.kind,
+      timesPerDay: session.kind === 'snack' ? Number(session.timesPerDay) : 1,
       weekdays: [...session.weekdays].sort((a, b) => a - b),
       fromWeek: Number(session.fromWeek),
       toWeek: Number(session.toWeek),

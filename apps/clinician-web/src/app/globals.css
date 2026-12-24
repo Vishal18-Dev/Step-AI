@@ -267,7 +267,8 @@ legend {
   margin-top: 0.75rem;
 }
 
-.field-grid input {
+.field-grid input,
+.field-grid select {
   width: 100%;
 }
 

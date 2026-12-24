@@ -12,7 +12,9 @@ interface Props {
   /** A published program, or one that is about to be. */
   program: Pick<Program, 'name' | 'weeks' | 'startsOn'> & {
     versionNumber?: number;
-    sessions: (Pick<Session, 'name' | 'weekdays' | 'fromWeek' | 'toWeek'> & { exercises: Exercise[] })[];
+    sessions: (Pick<Session, 'name' | 'kind' | 'timesPerDay' | 'weekdays' | 'fromWeek' | 'toWeek'> & {
+      exercises: Exercise[];
+    })[];
   };
 }
 
@@ -32,6 +34,7 @@ export function ProgramSummary({ program }: Props) {
         <div key={sessionIndex} className="summary-session">
           <h4>{session.name}</h4>
           <p>
+            {session.kind === 'snack' && <>{t('snack', { count: session.timesPerDay })} · </>}
             {t('sessionWeeks', { from: session.fromWeek, to: session.toWeek })} ·{' '}
             {format.list(
               session.weekdays.map((day) => format.dateTime(isoWeekdayDate(day), isoWeekdayDate.format)),
