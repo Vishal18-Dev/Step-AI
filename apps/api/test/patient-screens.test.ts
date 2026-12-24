@@ -157,7 +157,7 @@ describe('progress', () => {
     const items = days.find(({ date }) => date === today())!.items;
     expect(items.filter(({ kind }) => kind === 'snack').map(({ status }) => status)).toEqual([
       'completed',
-      null,
+      'planned',
     ]);
     // Nothing was planned before the program began.
     expect(days.filter(({ date }) => date < today()).flatMap((day) => day.items)).toEqual([]);
@@ -170,6 +170,10 @@ describe('progress', () => {
     await h.prisma.programAssignment.updateMany({
       where: { patientId: patient.id },
       data: { assignedAt: new Date(Date.now() - 14 * 86_400_000) },
+    });
+    await h.prisma.user.updateMany({
+      where: { patientProfile: { id: patient.id } },
+      data: { createdAt: new Date(Date.now() - 14 * 86_400_000) },
     });
     const { body } = await h.get(`/patients/${patient.id}/program`, clinicianA).expect(200);
     await publish([planned('snack', 1)], daysFromToday(-14), body.program.versionId).expect(200);

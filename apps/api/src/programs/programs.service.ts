@@ -251,7 +251,7 @@ export const sessionsWithExercises = {
 } satisfies Prisma.ProgramVersion$sessionsArgs;
 
 const assignedProgram = {
-  patient: { select: { timezone: true } },
+  patient: { select: { timezone: true, user: { select: { createdAt: true } } } },
   programVersion: {
     include: { sessions: sessionsWithExercises, createdBy: { select: { displayName: true } } },
   },

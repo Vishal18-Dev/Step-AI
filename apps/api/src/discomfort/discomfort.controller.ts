@@ -4,7 +4,7 @@ import type { Request } from 'express';
 import { z } from 'zod';
 import { AllowRoles } from '../access/access.decorator.js';
 import { PatientAccessService } from '../access/patient-access.service.js';
-import { CurrentPrincipal, type Principal } from '../access/principal.js';
+import { CurrentPrincipal, type Principal, requireClinician } from '../access/principal.js';
 import { AuditService } from '../audit/audit.service.js';
 import { ApiReturns } from '../common/api-docs.decorator.js';
 import { ApiError } from '../common/api-error.js';
@@ -13,7 +13,7 @@ import { type PageQuery, pageArgs, pageQuerySchema, toPage } from '../common/pag
 import { requestIdOf } from '../common/request-id.js';
 import { ZodBody, ZodPipe } from '../common/zod-validation.pipe.js';
 import { PrismaService } from '../database/prisma.service.js';
-import type { DiscomfortReport } from '../generated/prisma/client.js';
+import type { Prisma } from '../generated/prisma/client.js';
 import { WORDING } from '../wording/wording.js';
 
 const reportSchema = z
@@ -23,6 +23,7 @@ const reportSchema = z
     options: z.array(z.string()).meta({ description: 'The wording the patient chose' }),
     comment: z.string().nullable(),
     reportedAt: z.iso.datetime(),
+    review: z.object({ by: z.string(), at: z.iso.datetime() }).nullable(),
   })
   .meta({ id: 'DiscomfortReport' });
 const reportPageSchema = z
@@ -80,7 +81,10 @@ export class DiscomfortController {
         data: { ...report, patientId, options: options.flatMap((option) => option?.label ?? []) },
         skipDuplicates: true,
       });
-      const saved = await tx.discomfortReport.findFirst({ where: { id: body.id, patientId } });
+      const saved = await tx.discomfortReport.findFirst({
+        where: { id: body.id, patientId },
+        include: withReview,
+      });
       if (!saved) throw ApiError.conflict('ID_ALREADY_USED', 'This id was used for something else.');
       if (count > 0) {
         await this.audit.record(
@@ -116,6 +120,7 @@ export class DiscomfortController {
     await this.access.assertCanAccess(principal, patientId, requestIdOf(request));
     const rows = await this.prisma.discomfortReport.findMany({
       where: { patientId },
+      include: withReview,
       orderBy: [{ receivedAt: 'desc' }, { id: 'asc' }],
       ...pageArgs(query),
     });
@@ -128,14 +133,61 @@ export class DiscomfortController {
     });
     return toPage(rows.map(toReport), query);
   }
+
+  /** Says that a clinician has read a report. The first one to do so stays on record. */
+  @Post(':reportId/review')
+  @HttpCode(200)
+  @AllowRoles('clinician')
+  @ApiParam({ name: 'reportId', schema: { type: 'string', format: 'uuid' } })
+  @ApiReturns(reportSchema)
+  async review(
+    @CurrentPrincipal() principal: Principal,
+    @Param('patientId', new ZodPipe(z.uuid())) patientId: string,
+    @Param('reportId', new ZodPipe(z.uuid())) reportId: string,
+    @Req() request: Request,
+  ): Promise<z.infer<typeof reportSchema>> {
+    const { clinicianId, userId } = requireClinician(principal);
+    await this.access.assertCanAccess(principal, patientId, requestIdOf(request));
+    return this.prisma.$transaction(async (tx) => {
+      const where = { id: reportId, patientId };
+      if (!(await tx.discomfortReport.count({ where }))) throw ApiError.notFound();
+      const { count } = await tx.discomfortReview.createMany({
+        data: { reportId, reviewedById: clinicianId },
+        skipDuplicates: true,
+      });
+      if (count > 0) {
+        await this.audit.record(
+          {
+            action: 'discomfort.reviewed',
+            actorUserId: userId,
+            targetType: 'patient',
+            targetId: patientId,
+            requestId: requestIdOf(request),
+          },
+          tx,
+        );
+      }
+      return toReport(await tx.discomfortReport.findFirstOrThrow({ where, include: withReview }));
+    });
+  }
 }
 
-function toReport(row: DiscomfortReport): z.infer<typeof reportSchema> {
+const withReview = {
+  review: { include: { reviewedBy: { select: { displayName: true } } } },
+} satisfies Prisma.DiscomfortReportInclude;
+
+type ReportRow = Prisma.DiscomfortReportGetPayload<{ include: typeof withReview }>;
+
+function toReport(row: ReportRow): z.infer<typeof reportSchema> {
   return {
     id: row.id,
     sessionId: row.sessionId,
     options: row.options,
     comment: row.comment,
     reportedAt: row.reportedAt.toISOString(),
+    review: row.review && {
+      by: row.review.reviewedBy.displayName,
+      at: row.review.reviewedAt.toISOString(),
+    },
   };
 }
