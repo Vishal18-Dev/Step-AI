@@ -37,14 +37,16 @@
   "patients": {
     "title": "Your patients",
     "name": "Name",
-    "timezone": "Timezone",
     "status": "Account",
     "empty": "No patients are assigned to you yet.",
     "next": "Next page",
     "add": "Add patient",
     "search": "Search by name",
     "searchSubmit": "Search",
-    "noneFound": "No patients match."
+    "noneFound": "No patients match.",
+    "lastSevenDays": "Sessions, last 7 days",
+    "discomfort": "Discomfort reports",
+    "toReview": "{count} to review"
   },
   "noAccess": {
     "title": "This website is for clinicians",
@@ -111,13 +113,16 @@
     "reported": "{name}: {result}",
     "feedback": "Feedback",
     "quoted": "“{comment}”",
-    "snack": "Exercise snack {number}"
+    "snack": "Exercise snack {number}",
+    "recordedLate": "Recorded {date}"
   },
   "sessionStatus": {
-    "in_progress": "In progress",
+    "in_progress": "Not finished",
     "completed": "Completed",
     "partially_completed": "Partially completed",
-    "skipped": "Skipped"
+    "skipped": "Skipped",
+    "planned": "Planned",
+    "missed": "Missed"
   },
   "result": {
     "done": "Done",
@@ -274,6 +279,27 @@
   "discomfort": {
     "title": "Discomfort reports",
     "none": "The patient has not reported any discomfort.",
-    "duringSession": "During a session"
+    "duringSession": "During a session",
+    "markReviewed": "Mark as reviewed",
+    "reviewed": "Reviewed by {name} on {date}"
+  },
+  "tally": {
+    "nothingDue": "Nothing due",
+    "completed": "{count} of {due} completed",
+    "partially_completed": "{count} partially completed",
+    "skipped": "{count} skipped",
+    "in_progress": "{count} not finished",
+    "missed": "{count} missed"
+  },
+  "adherence": {
+    "title": "Week by week",
+    "help": "{days, plural, =0 {A session counts as missed once its day has ended.} one {A session counts as missed # day after its own day.} other {A session counts as missed # days after its own day.}} Patients can still record it later, and then it no longer counts as missed.",
+    "none": "Nothing was planned.",
+    "week": "Week",
+    "weekOf": "Week of {date}",
+    "snacks": "Exercise snacks",
+    "planned": "Planned",
+    "recorded": "What the patient reported",
+    "item": "{name}: {status}"
   }
 }

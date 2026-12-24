@@ -10,3 +10,8 @@ export function isoWeekdayDate(weekday: number): Date {
   return new Date(MONDAY + (weekday - 1) * 86_400_000);
 }
 isoWeekdayDate.format = { weekday: 'short', timeZone: 'UTC' } as const;
+
+/** The calendar day in a timezone at a given moment. The Swedish locale writes it as YYYY-MM-DD. */
+export function dayIn(timezone: string, moment: string): string {
+  return new Intl.DateTimeFormat('sv-SE', { timeZone: timezone }).format(new Date(moment));
+}

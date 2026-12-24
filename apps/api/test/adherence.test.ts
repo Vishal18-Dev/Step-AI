@@ -113,7 +113,7 @@ const overview = async (token = clinicianA) => {
   const { body } = await h
     .get(`/patient-overview?search=${encodeURIComponent(patient.name)}`, token)
     .expect(200);
-  return body.items[0];
+  return (body as { items: { lastSevenDays: object; unreviewedReports: number }[] }).items[0];
 };
 
 describe('missed', () => {
@@ -129,7 +129,7 @@ describe('missed', () => {
   it('is counted apart from skipped, and not before the patient had an account', async () => {
     await record(addDays(today(), -3), 'skipped');
     await record(addDays(today(), -2), null);
-    expect((await overview()).lastSevenDays).toEqual({
+    expect((await overview())?.lastSevenDays).toEqual({
       due: 3,
       completed: 0,
       partially_completed: 0,
@@ -141,9 +141,9 @@ describe('missed', () => {
 
   it('turns into completed when the patient records the session late', async () => {
     const yesterday = addDays(today(), -1);
-    expect((await overview()).lastSevenDays).toMatchObject({ due: 3, missed: 3 });
+    expect((await overview())?.lastSevenDays).toMatchObject({ due: 3, missed: 3 });
     await record(yesterday, 'done');
-    expect((await overview()).lastSevenDays).toMatchObject({ due: 3, missed: 2, completed: 1 });
+    expect((await overview())?.lastSevenDays).toMatchObject({ due: 3, missed: 2, completed: 1 });
   });
 });
 
@@ -182,7 +182,7 @@ describe('discomfort reports', () => {
     const id = randomUUID();
     const report = { id, sessionId: null, optionIds: [], comment: 'x', reportedAt: new Date().toISOString() };
     await h.post(path, report, patient.token).expect(200);
-    expect((await overview()).unreviewedReports).toBe(1);
+    expect((await overview())?.unreviewedReports).toBe(1);
 
     await h.post(`${path}/${id}/review`, {}, patient.token).expect(403);
     await h.post(`${path}/${id}/review`, {}, clinicianB).expect(404);
@@ -191,7 +191,7 @@ describe('discomfort reports', () => {
     expect(first.body.review.by).toBe('Test Clinician A');
     const again = await h.post(`${path}/${id}/review`, {}, clinicianA).expect(200);
     expect(again.body).toEqual(first.body);
-    expect((await overview()).unreviewedReports).toBe(0);
+    expect((await overview())?.unreviewedReports).toBe(0);
   });
 });
 

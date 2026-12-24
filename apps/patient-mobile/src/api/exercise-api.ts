@@ -1,8 +1,14 @@
 import type { ExerciseResult, PerformedSession, SubmitSession, Today } from '@step-ai/contracts';
 import { type ApiResult, resultOf, signedInClient } from './client';
 
-export async function fetchToday(patientId: string): Promise<ApiResult<Today>> {
+/** One day's sessions. Today if no day is given. */
+export async function fetchDay(patientId: string, day?: string): Promise<ApiResult<Today>> {
   const client = await signedInClient();
+  if (day) {
+    return resultOf(
+      client.GET('/api/v1/patients/{patientId}/days/{day}', { params: { path: { patientId, day } } }),
+    );
+  }
   return resultOf(client.GET('/api/v1/patients/{patientId}/today', { params: { path: { patientId } } }));
 }
 

@@ -66,6 +66,7 @@ export const en = {
     continueSnack: 'Continue exercise snack',
   },
   session: {
+    earlier: 'This was planned for {{day}}. You can record what you did then.',
     start: 'Start session',
     position: 'Exercise {{number}} of {{total}}',
     done: 'Done',
@@ -151,6 +152,8 @@ export const en = {
     skipped: '{{count}} skipped',
     none: 'nothing recorded yet',
     nothingPlanned: 'Nothing was planned.',
+    recordLate: 'Record it now',
+    recordLateNamed: 'Record {{name}} for {{day}}',
     earlier: 'Earlier week',
     later: 'Later week',
   },
@@ -167,7 +170,8 @@ export const en = {
   result: { done: 'Done', partly_done: 'Did part of it', skipped: 'Skipped', none: 'Not answered' },
   status: {
     planned: 'Planned',
-    notRecorded: 'Not recorded',
+    // Never called missed here. Patients should not feel blamed.
+    missed: 'Not recorded',
     in_progress: 'In progress',
     completed: 'Completed',
     partially_completed: 'Partly completed',

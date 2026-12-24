@@ -2,6 +2,7 @@ import Link from 'next/link';
 import { getTranslations } from 'next-intl/server';
 import { DashboardPage } from '@/components/dashboard-page';
 import { PatientSearch } from '@/components/patient-search';
+import { TallyText } from '@/components/tally-text';
 import { patientListQuery } from '@/lib/patient-list-query';
 import { requireClinician, required, serverApi } from '@/lib/server-api';
 
@@ -9,7 +10,7 @@ export default async function PatientsPage({ searchParams }: PageProps<'/patient
   const me = await requireClinician();
   const query = patientListQuery(await searchParams);
   const api = await serverApi();
-  const page = required(await api.GET('/api/v1/patients', { params: { query } }));
+  const page = required(await api.GET('/api/v1/patient-overview', { params: { query } }));
   const t = await getTranslations('patients');
   const account = await getTranslations('account');
 
@@ -32,7 +33,8 @@ export default async function PatientsPage({ searchParams }: PageProps<'/patient
             <thead>
               <tr>
                 <th scope="col">{t('name')}</th>
-                <th scope="col">{t('timezone')}</th>
+                <th scope="col">{t('lastSevenDays')}</th>
+                <th scope="col">{t('discomfort')}</th>
                 <th scope="col">{t('status')}</th>
               </tr>
             </thead>
@@ -42,7 +44,14 @@ export default async function PatientsPage({ searchParams }: PageProps<'/patient
                   <td>
                     <Link href={`/patients/${patient.id}`}>{patient.displayName}</Link>
                   </td>
-                  <td>{patient.timezone}</td>
+                  <td>
+                    <TallyText tally={patient.lastSevenDays} />
+                  </td>
+                  <td>
+                    {patient.unreviewedReports > 0 && (
+                      <strong>{t('toReview', { count: patient.unreviewedReports })}</strong>
+                    )}
+                  </td>
                   <td>{account(patient.account)}</td>
                 </tr>
               ))}

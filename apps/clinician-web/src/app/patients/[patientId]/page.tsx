@@ -1,21 +1,25 @@
 import Link from 'next/link';
 import { getFormatter, getTranslations } from 'next-intl/server';
 import { DashboardPage } from '@/components/dashboard-page';
+import { TallyText } from '@/components/tally-text';
 import { calendarDay } from '@/lib/calendar-day';
 import { requireClinician, required, serverApi } from '@/lib/server-api';
 import { InvitationCard } from './invitation-card';
 import { ProgramSummary } from './program-summary';
+import { ReviewReportButton } from './review-report-button';
+import { SessionTable } from './session-table';
 
 export default async function PatientPage({ params }: PageProps<'/patients/[patientId]'>) {
   const me = await requireClinician();
   const path = { patientId: (await params).patientId };
   const api = await serverApi();
-  const [patient, { program }, history, sessions, discomfort] = await Promise.all([
+  const [patient, { program }, history, sessions, discomfort, adherence] = await Promise.all([
     api.GET('/api/v1/patients/{patientId}', { params: { path } }).then(required),
     api.GET('/api/v1/patients/{patientId}/program', { params: { path } }).then(required),
     api.GET('/api/v1/patients/{patientId}/program/versions', { params: { path } }).then(required),
     api.GET('/api/v1/patients/{patientId}/sessions', { params: { path } }).then(required),
     api.GET('/api/v1/patients/{patientId}/discomfort-reports', { params: { path } }).then(required),
+    api.GET('/api/v1/patients/{patientId}/adherence', { params: { path } }).then(required),
   ]);
 
   const t = await getTranslations();
@@ -96,9 +100,58 @@ export default async function PatientPage({ params }: PageProps<'/patients/[pati
                     {t('sessions.quoted', { comment: report.comment })}
                   </>
                 )}
+                {report.review ? (
+                  <p className="help">
+                    {t('discomfort.reviewed', {
+                      name: report.review.by,
+                      date: format.dateTime(new Date(report.review.at), { dateStyle: 'medium' }),
+                    })}
+                  </p>
+                ) : (
+                  <ReviewReportButton patientId={patient.id} reportId={report.id} />
+                )}
               </li>
             ))}
           </ul>
+        )}
+      </section>
+
+      <section>
+        <h2>{t('adherence.title')}</h2>
+        <p className="help">{t('adherence.help', { days: adherence.missedAfterDays })}</p>
+        {adherence.weeks.length === 0 ? (
+          <p>{t('adherence.none')}</p>
+        ) : (
+          <div className="table-scroll">
+            <table>
+              <thead>
+                <tr>
+                  <th scope="col">{t('adherence.week')}</th>
+                  <th scope="col">{t('sessions.title')}</th>
+                  <th scope="col">{t('adherence.snacks')}</th>
+                </tr>
+              </thead>
+              <tbody>
+                {adherence.weeks.map((week) => (
+                  <tr key={week.startsOn}>
+                    <td>
+                      <Link href={`/patients/${patient.id}/weeks/${week.startsOn}`}>
+                        {t('adherence.weekOf', {
+                          date: format.dateTime(calendarDay(week.startsOn), calendarDay.format),
+                        })}
+                      </Link>
+                    </td>
+                    <td>
+                      <TallyText tally={week.session} />
+                    </td>
+                    <td>
+                      <TallyText tally={week.snack} />
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
         )}
       </section>
 
@@ -107,54 +160,7 @@ export default async function PatientPage({ params }: PageProps<'/patients/[pati
         {sessions.items.length === 0 ? (
           <p>{t('sessions.none')}</p>
         ) : (
-          <div className="table-scroll">
-            <table>
-              <thead>
-                <tr>
-                  <th scope="col">{t('sessions.day')}</th>
-                  <th scope="col">{t('sessions.session')}</th>
-                  <th scope="col">{t('sessions.status')}</th>
-                  <th scope="col">{t('sessions.exercises')}</th>
-                  <th scope="col">{t('sessions.feedback')}</th>
-                </tr>
-              </thead>
-              <tbody>
-                {sessions.items.map((session) => (
-                  <tr key={session.id}>
-                    <td>{format.dateTime(calendarDay(session.scheduledOn), calendarDay.format)}</td>
-                    <td>
-                      {session.name}
-                      <br />
-                      <span className="help">
-                        {session.kind === 'snack' && (
-                          <>{t('sessions.snack', { number: session.occurrence })} · </>
-                        )}
-                        {t('program.version', { number: session.programVersionNumber })}
-                      </span>
-                    </td>
-                    <td>{t(`sessionStatus.${session.status}`)}</td>
-                    <td>
-                      <ul className="plain">
-                        {session.exercises.map((exercise) => (
-                          <li key={exercise.prescribedExerciseId}>
-                            {t('sessions.reported', {
-                              name: exercise.name,
-                              result: t(`result.${exercise.result ?? 'none'}`),
-                            })}
-                          </li>
-                        ))}
-                      </ul>
-                    </td>
-                    <td>
-                      {session.difficulty && t(`difficulty.${session.difficulty}`)}
-                      {session.difficulty && session.comment && <br />}
-                      {session.comment && t('sessions.quoted', { comment: session.comment })}
-                    </td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
+          <SessionTable sessions={sessions.items} timezone={patient.timezone} />
         )}
       </section>
     </DashboardPage>
