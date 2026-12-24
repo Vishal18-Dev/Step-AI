@@ -3,7 +3,7 @@
 import { useTranslations } from 'next-intl';
 import { toDataURL } from 'qrcode';
 import { useState } from 'react';
-import { AuthForm, Field, textFrom } from '@/components/auth-form';
+import { ActionForm, Field, textFrom } from '@/components/action-form';
 import { authClient } from '@/lib/auth-client';
 
 interface Enrolment {
@@ -45,9 +45,9 @@ export function SetupSteps() {
     return (
       <>
         <p>{t('help')}</p>
-        <AuthForm key="begin" submitLabel={t('begin')} action={begin}>
+        <ActionForm key="begin" submitLabel={t('begin')} action={begin}>
           <Field label={t('password')} name="password" type="password" autoComplete="current-password" />
-        </AuthForm>
+        </ActionForm>
       </>
     );
   }
@@ -68,9 +68,9 @@ export function SetupSteps() {
           </li>
         ))}
       </ul>
-      <AuthForm key="finish" submitLabel={t('finish')} action={finish}>
+      <ActionForm key="finish" submitLabel={t('finish')} action={finish}>
         <Field label={code('code')} name="code" inputMode="numeric" autoComplete="one-time-code" />
-      </AuthForm>
+      </ActionForm>
     </>
   );
 }

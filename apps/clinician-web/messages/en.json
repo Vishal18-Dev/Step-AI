@@ -1,5 +1,8 @@
 {
-  "app": { "name": "Step AI", "area": "Clinician dashboard" },
+  "app": {
+    "name": "Step AI",
+    "area": "Clinician dashboard"
+  },
   "signIn": {
     "title": "Sign in",
     "email": "Email",
@@ -33,10 +36,9 @@
     "name": "Name",
     "timezone": "Timezone",
     "status": "Account",
-    "activated": "Active",
-    "notActivated": "Not activated",
     "empty": "No patients are assigned to you yet.",
-    "next": "Next page"
+    "next": "Next page",
+    "add": "Add patient"
   },
   "noAccess": {
     "title": "This website is for clinicians",
@@ -48,5 +50,95 @@
     "working": "Please wait…",
     "failed": "Something went wrong. Please try again.",
     "retry": "Try again"
+  },
+  "account": {
+    "active": "Active",
+    "invited": "Invited",
+    "invitation_expired": "Invitation expired",
+    "not_invited": "Not invited"
+  },
+  "newPatient": {
+    "title": "Add a patient",
+    "name": "Name",
+    "timezone": "Timezone",
+    "timezoneHelp": "Decides which day each session belongs to.",
+    "submit": "Add patient"
+  },
+  "patient": {
+    "back": "All patients",
+    "timezone": "Timezone",
+    "account": "Account"
+  },
+  "invitation": {
+    "title": "Invitation",
+    "help": "The patient enters this code in the Step AI app to create their account.",
+    "create": "Create invitation code",
+    "replace": "Create a new code",
+    "replaceHelp": "Creating a new code stops the earlier one from working.",
+    "code": "Invitation code",
+    "shownOnce": "Give this code to the patient now. It is not shown again, and it stops working on {date}."
+  },
+  "program": {
+    "title": "Program",
+    "none": "No program yet.",
+    "write": "Create program",
+    "change": "Change program",
+    "version": "Version {number}",
+    "summary": "{weeks, plural, one {# week} other {# weeks}} from {date}",
+    "placeholder": "Placeholder, not a real exercise"
+  },
+  "dosage": {
+    "sets": "{count, plural, one {# set} other {# sets}}",
+    "repetitions": "{count, plural, one {# repetition} other {# repetitions}}",
+    "durationSeconds": "{count, plural, one {# second} other {# seconds}}",
+    "restSeconds": "{count, plural, one {# second} other {# seconds}} rest"
+  },
+  "programForm": {
+    "titleNew": "Create program",
+    "titleChange": "Change program",
+    "changeHelp": "This publishes a new version. Sessions already recorded keep the version they used.",
+    "name": "Program name",
+    "startsOn": "First day",
+    "weeks": "Number of weeks",
+    "sessionName": "Session name",
+    "days": "Days",
+    "daysMissing": "Choose at least one day.",
+    "exercise": "Exercise",
+    "dosage": "Dosage",
+    "dosageHelp": "Leave a field empty if it does not apply. Give repetitions, a duration, or both.",
+    "sets": "Sets",
+    "repetitions": "Repetitions",
+    "durationSeconds": "Duration (seconds)",
+    "restSeconds": "Rest (seconds)",
+    "intensity": "Intensity instructions",
+    "submit": "Publish and assign",
+    "invalid": "Check the values and try again. An exercise needs repetitions or a duration.",
+    "noExercises": "There are no approved exercises to choose from yet."
+  },
+  "sessions": {
+    "title": "Sessions",
+    "none": "Nothing recorded yet.",
+    "day": "Day",
+    "session": "Session",
+    "status": "Status",
+    "exercises": "What the patient reported",
+    "reported": "{name}: {result}"
+  },
+  "sessionStatus": {
+    "in_progress": "In progress",
+    "completed": "Completed",
+    "partially_completed": "Partially completed",
+    "skipped": "Skipped"
+  },
+  "result": {
+    "done": "Done",
+    "partly_done": "Partly done",
+    "skipped": "Skipped",
+    "none": "No answer yet"
+  },
+  "notFound": {
+    "title": "Page not found",
+    "help": "It may not exist, or you may not have access to it.",
+    "back": "All patients"
   }
 }

@@ -1,7 +1,7 @@
 'use client';
 
 import { useTranslations } from 'next-intl';
-import { AuthForm, Field, textFrom } from '@/components/auth-form';
+import { ActionForm, Field, textFrom } from '@/components/action-form';
 import { CardPage } from '@/components/card-page';
 import { authClient } from '@/lib/auth-client';
 
@@ -25,10 +25,10 @@ export default function SignInPage() {
 
   return (
     <CardPage title={t('title')}>
-      <AuthForm submitLabel={t('submit')} action={signIn}>
+      <ActionForm submitLabel={t('submit')} action={signIn}>
         <Field label={t('email')} name="email" type="email" autoComplete="username" />
         <Field label={t('password')} name="password" type="password" autoComplete="current-password" />
-      </AuthForm>
+      </ActionForm>
     </CardPage>
   );
 }

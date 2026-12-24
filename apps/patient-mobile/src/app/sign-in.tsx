@@ -1,3 +1,4 @@
+import { useRouter } from 'expo-router';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import type { SignInError } from '@/api/session-api';
@@ -6,6 +7,7 @@ import { Body, Button, ErrorMessage, Screen, TextField, Title } from '@/ui/compo
 
 export default function SignInScreen() {
   const { t } = useTranslation();
+  const router = useRouter();
   const { signIn } = useSession();
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
@@ -54,6 +56,7 @@ export default function SignInScreen() {
         disabled={working || !email || !password}
         onPress={() => void submit()}
       />
+      <Button quiet label={t('signIn.haveInvitation')} onPress={() => router.replace('/activate')} />
     </Screen>
   );
 }

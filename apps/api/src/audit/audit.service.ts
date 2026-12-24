@@ -1,8 +1,21 @@
 import { Injectable } from '@nestjs/common';
 import { PrismaService } from '../database/prisma.service.js';
+import type { Prisma } from '../generated/prisma/client.js';
 
 export type AuditAction =
-  'auth.session_created' | 'patient.listed' | 'patient.viewed' | 'patient.access_denied' | 'clinician.listed';
+  | 'auth.session_created'
+  | 'clinician.listed'
+  | 'invitation.created'
+  | 'invitation.used'
+  | 'patient.access_denied'
+  | 'patient.created'
+  | 'patient.listed'
+  | 'patient.viewed'
+  | 'program.published'
+  | 'program.viewed'
+  | 'session.listed'
+  | 'session.started'
+  | 'session.submitted';
 
 export interface AuditEntry {
   action: AuditAction;
@@ -17,8 +30,11 @@ export interface AuditEntry {
 export class AuditService {
   constructor(private readonly prisma: PrismaService) {}
 
-  /** Throws if the entry cannot be written, so sensitive data is never served unaudited. */
-  async record(entry: AuditEntry): Promise<void> {
-    await this.prisma.auditLog.create({ data: entry });
+  /**
+   * Throws if the entry cannot be written, so sensitive data is never served unaudited. Pass the
+   * transaction when recording a change, so both are saved together or not at all.
+   */
+  async record(entry: AuditEntry, transaction: Prisma.TransactionClient = this.prisma): Promise<void> {
+    await transaction.auditLog.create({ data: entry });
   }
 }

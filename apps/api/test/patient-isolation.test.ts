@@ -25,7 +25,7 @@ describe('a patient', () => {
       id: h.people.patientA.id,
       displayName: 'Test Patient A',
       timezone: 'Asia/Kolkata',
-      activated: true,
+      account: 'active',
     });
   });
 

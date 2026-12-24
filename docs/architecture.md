@@ -16,12 +16,34 @@ Access is decided by the API alone. Neither client is trusted to hide anything.
 
 Better Auth runs inside the API at `/api/v1/auth`. There is no open registration.
 
-- **Website:** an HTTP-only cookie. The website forwards `/api/v1` to the API, so the browser only talks to one site.
+- **Website:** an HTTP-only cookie. The website forwards `/api/v1` to the API, so the browser only talks to one site. The API refuses changes that arrive with a cookie from any other site.
 - **Patient app:** a signed bearer token, kept in the phone's keychain or keystore.
+
+## Invitations
+
+A clinician creates a patient, then an invitation code to hand over. The code is random, works once, expires after 7 days, and stops working when a new one is made. Only a keyed hash of it is stored, so it can be shown only when it is created. Expired, used, replaced and made-up codes all fail with the same answer.
+
+## Programs and sessions
+
+1. **Published means locked.** Changing a program publishes a new version. Database triggers reject edits to a published version, its sessions and its exercises, and to approved exercise text.
+2. **A session belongs to the version it was started with**, even if a newer one is published before it is finished. The newer version then starts the next day.
+3. **Nothing is assumed about dosage.** A field the clinician leaves empty is stored empty, and is left out of what people see.
+4. **Only the patient can record a session.** Opening a screen, leaving it or letting time pass records nothing. A session counts as finished only when every exercise has an answer and the patient submits it.
+5. **Answers are added, never edited.** The last one received counts. Submitting locks the session.
+6. **Repeating a request is harmless.** The app creates the ids, so a retry after a lost reply cannot record something twice. One planned session can be started once per day.
+7. **A day is the patient's own calendar day**, from the timezone on their profile.
+
+| Answers given | Status              |
+| ------------- | ------------------- |
+| All done      | Completed           |
+| All skipped   | Skipped             |
+| Anything else | Partially completed |
+
+Exercises need clinical approval before they can be prescribed. The one placeholder has none, and can be prescribed only where `ALLOW_PLACEHOLDER_EXERCISES` is on. Keep that off for real patients.
 
 ## Audit log
 
-`audit_logs` records who signed in, who opened or listed patient records, and refused attempts. A database trigger rejects updates and deletes. Entries hold ids only, never names or clinical details. A read of patient data fails if its audit entry cannot be written.
+`audit_logs` records who signed in, who opened or changed patient records, and refused attempts. A database trigger rejects updates and deletes. Entries hold ids only, never names or clinical details. A read of patient data fails if its audit entry cannot be written.
 
 ## Errors and logs
 

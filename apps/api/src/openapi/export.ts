@@ -12,6 +12,7 @@ const app = await createApp({
   BETTER_AUTH_SECRET: 'only-used-to-export-the-api-description',
   WEB_ORIGIN: 'http://localhost:3000',
   CORS_ORIGINS: [],
+  ALLOW_PLACEHOLDER_EXERCISES: false,
   CLIENT_IP_HEADER: 'x-forwarded-for',
 });
 const target = new URL('../../../../packages/contracts/openapi.json', import.meta.url);

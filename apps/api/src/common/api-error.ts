@@ -38,6 +38,10 @@ export class ApiError extends HttpException {
       'Set up an authenticator app before continuing.',
     );
   }
+  /** The request makes sense but does not fit the current state. */
+  static conflict(code: string, message: string) {
+    return new ApiError(HttpStatus.CONFLICT, code, message);
+  }
   static notFound() {
     return new ApiError(HttpStatus.NOT_FOUND, 'NOT_FOUND', 'Not found.');
   }

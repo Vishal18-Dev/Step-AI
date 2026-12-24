@@ -59,6 +59,7 @@ jobs:
       WEB_ORIGIN: http://localhost:3000
       API_URL: http://localhost:4000
       NEXT_TELEMETRY_DISABLED: 1
+      ALLOW_PLACEHOLDER_EXERCISES: true
     steps:
       - uses: actions/checkout@v4
       - uses: pnpm/action-setup@v4

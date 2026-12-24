@@ -3,6 +3,7 @@ import { Reflector } from '@nestjs/core';
 import { fromNodeHeaders } from 'better-auth/node';
 import { AUTH, type Auth } from '../auth/auth.js';
 import { ApiError } from '../common/api-error.js';
+import { ENV, type Env } from '../config/env.js';
 import { PrismaService } from '../database/prisma.service.js';
 import { ACCESS_POLICY, type AccessPolicy } from './access.decorator.js';
 import type { AuthenticatedRequest, Principal } from './principal.js';
@@ -14,6 +15,7 @@ export class AccessGuard implements CanActivate {
     private readonly reflector: Reflector,
     private readonly prisma: PrismaService,
     @Inject(AUTH) private readonly auth: Auth,
+    @Inject(ENV) private readonly env: Env,
   ) {}
 
   async canActivate(context: ExecutionContext): Promise<boolean> {
@@ -25,6 +27,7 @@ export class AccessGuard implements CanActivate {
     if (policy.kind === 'public') return true;
 
     const request = context.switchToHttp().getRequest<AuthenticatedRequest>();
+    this.assertSameSite(request);
     const principal = await this.loadPrincipal(request);
     if (!principal) throw ApiError.unauthenticated();
     if (!policy.roles.includes(principal.role)) throw ApiError.forbidden();
@@ -36,6 +39,15 @@ export class AccessGuard implements CanActivate {
 
     request.principal = principal;
     return true;
+  }
+
+  /** Stops another website from making changes with a clinician's session cookie. */
+  private assertSameSite(request: AuthenticatedRequest): void {
+    const changesData = !['GET', 'HEAD', 'OPTIONS'].includes(request.method);
+    const usesCookie = !request.headers.authorization;
+    if (changesData && usesCookie && request.headers.origin !== new URL(this.env.WEB_ORIGIN).origin) {
+      throw ApiError.forbidden();
+    }
   }
 
   private async loadPrincipal(request: AuthenticatedRequest): Promise<Principal | null> {

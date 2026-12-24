@@ -19,6 +19,8 @@ const envSchema = z.object({
   BETTER_AUTH_SECRET: z.string().min(32, 'must be at least 32 characters'),
   WEB_ORIGIN: z.url(),
   CORS_ORIGINS: originList,
+  /** Placeholder exercises have had no clinical review. Never turn this on for real patients. */
+  ALLOW_PLACEHOLDER_EXERCISES: z.stringbool().default(false),
   CLIENT_IP_HEADER: z.string().min(1).default('x-forwarded-for'),
 });
 
