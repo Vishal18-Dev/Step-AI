@@ -25,6 +25,12 @@ export function useSession(): Session {
   return session;
 }
 
+/** The signed-in patient, or null while nobody is signed in. */
+export function usePatientId(): string | null {
+  const { state } = useSession();
+  return state.status === 'signed-in' ? state.me.patientId : null;
+}
+
 async function restoreSession(): Promise<SessionState> {
   const token = await tokenStore.read();
   if (!token) return { status: 'signed-out' };

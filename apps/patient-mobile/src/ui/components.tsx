@@ -79,8 +79,36 @@ export function TextField({ label, ...input }: { label: string } & TextInputProp
   return (
     <View style={styles.field}>
       <Text style={styles.label}>{label}</Text>
-      <TextInput accessibilityLabel={label} style={styles.input} {...input} />
+      <TextInput
+        accessibilityLabel={label}
+        style={[styles.input, input.multiline && styles.inputTall]}
+        {...input}
+      />
     </View>
+  );
+}
+
+interface ChoiceProps {
+  label: string;
+  selected: boolean;
+  /** A radio is one of several. A checkbox stands alone. */
+  kind: 'radio' | 'checkbox';
+  onPress: () => void;
+}
+
+export function Choice({ label, selected, kind, onPress }: ChoiceProps) {
+  return (
+    <Pressable
+      accessibilityRole={kind}
+      accessibilityState={{ checked: selected }}
+      onPress={onPress}
+      style={[styles.choice, selected && styles.choiceSelected]}
+    >
+      <Text style={styles.body}>
+        {selected ? '✓ ' : ''}
+        {label}
+      </Text>
+    </Pressable>
   );
 }
 
@@ -112,6 +140,17 @@ const styles = StyleSheet.create({
   buttonDisabled: { opacity: 0.6 },
   buttonLabel: { color: colors.surface, fontSize: 18, fontWeight: '600' },
   buttonLabelQuiet: { color: colors.ink },
+  choice: {
+    minHeight: touchTarget,
+    justifyContent: 'center',
+    paddingHorizontal: 20,
+    paddingVertical: 12,
+    borderWidth: 2,
+    borderColor: colors.line,
+    borderRadius: 12,
+    backgroundColor: colors.surface,
+  },
+  choiceSelected: { borderColor: colors.accent },
   field: { gap: 6 },
   label: { color: colors.ink, fontSize: 18, fontWeight: '600' },
   input: {
@@ -124,4 +163,5 @@ const styles = StyleSheet.create({
     color: colors.ink,
     fontSize: 18,
   },
+  inputTall: { minHeight: touchTarget * 2, paddingVertical: 12, textAlignVertical: 'top' },
 });

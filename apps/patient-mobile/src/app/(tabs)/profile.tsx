@@ -1,18 +1,28 @@
 import { useTranslation } from 'react-i18next';
 import { useSession } from '@/session/session';
-import { Body, Button, Card, Screen, Title } from '@/ui/components';
+import { useSetup } from '@/session/setup';
+import { Body, Button, Card, Heading, Screen, Title } from '@/ui/components';
 
 export default function ProfileScreen() {
   const { t } = useTranslation();
-  const { state, signOut } = useSession();
-  if (state.status !== 'signed-in') return null;
+  const { signOut } = useSession();
+  const { state } = useSetup();
+  if (state.status !== 'ready') return null;
+  const { onboarding, wording } = state;
 
   return (
     <Screen>
       <Title>{t('tabs.profile')}</Title>
       <Card>
-        <Body>{t('profile.name')}</Body>
-        <Title>{state.me.name}</Title>
+        <Body>{t('profile.nameIs', { name: onboarding.displayName })}</Body>
+        <Body>{t('profile.timezoneIs', { timezone: onboarding.timezone })}</Body>
+        {onboarding.clinicians.length > 0 && (
+          <Body>{t('profile.clinicianIs', { names: onboarding.clinicians.join(', ') })}</Body>
+        )}
+      </Card>
+      <Card>
+        <Heading>{t('welcome.privacy')}</Heading>
+        <Body>{wording.privacy.text}</Body>
       </Card>
       <Button quiet label={t('profile.signOut')} onPress={() => void signOut()} />
     </Screen>

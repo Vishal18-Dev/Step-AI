@@ -4,7 +4,14 @@ import { useTranslation } from 'react-i18next';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { colors } from '@/ui/theme';
 
-// My Program and Progress join these tabs when they are built. Learn waits for approved content.
+// Learn joins these tabs when there is approved content for it.
+const TABS = [
+  { name: 'index', title: 'tabs.home', icon: 'home-outline' },
+  { name: 'program', title: 'tabs.program', icon: 'list-outline' },
+  { name: 'progress', title: 'tabs.progress', icon: 'calendar-outline' },
+  { name: 'profile', title: 'tabs.profile', icon: 'person-outline' },
+] as const;
+
 export default function TabsLayout() {
   const { t } = useTranslation();
   const { bottom } = useSafeAreaInsets();
@@ -19,24 +26,18 @@ export default function TabsLayout() {
         tabBarStyle: { height: 68 + bottom },
       }}
     >
-      <Tabs.Screen
-        name="index"
-        options={{
-          title: t('tabs.home'),
-          tabBarIcon: ({ focused, size }) => (
-            <Ionicons name="home-outline" color={focused ? colors.accent : colors.quiet} size={size} />
-          ),
-        }}
-      />
-      <Tabs.Screen
-        name="profile"
-        options={{
-          title: t('tabs.profile'),
-          tabBarIcon: ({ focused, size }) => (
-            <Ionicons name="person-outline" color={focused ? colors.accent : colors.quiet} size={size} />
-          ),
-        }}
-      />
+      {TABS.map(({ name, title, icon }) => (
+        <Tabs.Screen
+          key={name}
+          name={name}
+          options={{
+            title: t(title),
+            tabBarIcon: ({ focused, size }) => (
+              <Ionicons name={icon} color={focused ? colors.accent : colors.quiet} size={size} />
+            ),
+          }}
+        />
+      ))}
     </Tabs>
   );
 }

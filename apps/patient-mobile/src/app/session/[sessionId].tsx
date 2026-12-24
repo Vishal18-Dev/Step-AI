@@ -1,29 +1,41 @@
-import type { ExerciseResult, PerformedSession, TodaySession } from '@step-ai/contracts';
+import type { Difficulty, ExerciseResult, PerformedSession, TodaySession } from '@step-ai/contracts';
 import { randomUUID } from 'expo-crypto';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { ActivityIndicator } from 'react-native';
 import type { ApiResult } from '@/api/client';
 import { recordExercise, startSession, submitSession } from '@/api/exercise-api';
-import { Dosage } from '@/exercise/dosage';
+import { ExerciseGuide } from '@/exercise/exercise-guide';
+import { Timer } from '@/exercise/timer';
 import { useToday } from '@/exercise/use-today';
-import { useSession } from '@/session/session';
-import { Body, Button, Card, ErrorMessage, Heading, Screen, Title } from '@/ui/components';
-import { colors } from '@/ui/theme';
+import { usePatientId, useSession } from '@/session/session';
+import { Body, Button, Card, Choice, ErrorMessage, Heading, Screen, TextField, Title } from '@/ui/components';
+import { Loading, LoadProblem } from '@/ui/loading';
+
+const DIFFICULTIES: Difficulty[] = ['easy', 'manageable', 'hard'];
 
 export default function SessionScreen() {
-  const { state } = useSession();
-  const { sessionId } = useLocalSearchParams<{ sessionId: string }>();
-  if (state.status !== 'signed-in' || !state.me.patientId) return null;
-  return <LoadedSession patientId={state.me.patientId} prescribedSessionId={sessionId} />;
+  const patientId = usePatientId();
+  const { sessionId, occurrence } = useLocalSearchParams<{ sessionId: string; occurrence?: string }>();
+  return (
+    patientId && (
+      <LoadedSession
+        patientId={patientId}
+        prescribedSessionId={sessionId}
+        occurrence={Number(occurrence ?? 1)}
+      />
+    )
+  );
 }
 
-function LoadedSession(props: { patientId: string; prescribedSessionId: string }) {
+function LoadedSession(props: { patientId: string; prescribedSessionId: string; occurrence: number }) {
   const { t } = useTranslation();
   const router = useRouter();
   const { today, error, reload, updatePerformed } = useToday(props.patientId);
-  const session = today?.sessions.find(({ prescribed }) => prescribed.id === props.prescribedSessionId);
+  const session = today?.sessions.find(
+    ({ prescribed, occurrence }) =>
+      prescribed.id === props.prescribedSessionId && occurrence === props.occurrence,
+  );
   const goHome = () => router.dismissTo('/');
 
   if (today && session) {
@@ -41,15 +53,8 @@ function LoadedSession(props: { patientId: string; prescribedSessionId: string }
   return (
     <Screen>
       {today && <Body>{t('session.gone')}</Body>}
-      {!today && !error && (
-        <ActivityIndicator size="large" color={colors.accent} accessibilityLabel={t('common.working')} />
-      )}
-      {!today && error && (
-        <>
-          <ErrorMessage>{t(error === 'unreachable' ? 'errors.unreachable' : 'errors.failed')}</ErrorMessage>
-          <Button label={t('common.retry')} onPress={() => void reload()} />
-        </>
-      )}
+      {!today && !error && <Loading />}
+      {!today && <LoadProblem error={error} retry={() => void reload()} />}
       <Button quiet label={t('session.home')} onPress={goHome} />
     </Screen>
   );
@@ -71,18 +76,21 @@ interface StepsProps {
 function SessionSteps({ patientId, date, session, onConfirmed, onOutOfDate, onLeave }: StepsProps) {
   const { t } = useTranslation();
   const { signOut } = useSession();
-  const { prescribed, performed } = session;
+  const router = useRouter();
+  const { prescribed, occurrence, performed } = session;
   const [working, setWorking] = useState(false);
   const [error, setError] = useState<'notSaved' | 'outOfDate' | null>(null);
   const [changing, setChanging] = useState<string | null>(null);
+  const [isStopping, setIsStopping] = useState(false);
+  const [difficulty, setDifficulty] = useState<Difficulty | null>(null);
+  const [comment, setComment] = useState('');
   // What was last sent. Trying the same thing again repeats it exactly, so it cannot count twice.
   const lastSent = useRef<{ action: string; id: string; at: string } | null>(null);
 
   async function send(
     action: string,
     request: (id: string, at: string) => Promise<ApiResult<PerformedSession>>,
-  ) {
-    if (working) return;
+  ): Promise<boolean> {
     setWorking(true);
     setError(null);
     if (lastSent.current?.action !== action) {
@@ -104,6 +112,7 @@ function SessionSteps({ patientId, date, session, onConfirmed, onOutOfDate, onLe
       setError('notSaved');
     }
     setWorking(false);
+    return 'data' in result;
   }
 
   const problem = error && <ErrorMessage>{t(`session.${error}`)}</ErrorMessage>;
@@ -123,6 +132,7 @@ function SessionSteps({ patientId, date, session, onConfirmed, onOutOfDate, onLe
                 id,
                 prescribedSessionId: prescribed.id,
                 scheduledOn: date,
+                occurrence,
                 startedAt: at,
               }),
             )
@@ -133,49 +143,87 @@ function SessionSteps({ patientId, date, session, onConfirmed, onOutOfDate, onLe
     );
   }
 
+  const resultOf = (exerciseId: string) =>
+    performed.exercises.find((exercise) => exercise.prescribedExerciseId === exerciseId)?.result ?? null;
+  const record = (exerciseId: string, result: ExerciseResult) =>
+    send(`${exerciseId}:${result}`, (id, at) =>
+      recordExercise(patientId, performed.id, {
+        id,
+        prescribedExerciseId: exerciseId,
+        result,
+        recordedAt: at,
+      }),
+    );
+  const counts = t('session.counts', {
+    done: prescribed.exercises.filter(({ id }) => resultOf(id) === 'done').length,
+    total: prescribed.exercises.length,
+  });
+  const discomfort = (
+    <Button
+      quiet
+      label={t('discomfort.report')}
+      disabled={working}
+      onPress={() => router.push({ pathname: '/discomfort', params: { sessionId: performed.id } })}
+    />
+  );
+
   if (performed.submittedAt) {
     return (
       <Screen>
         <Title>{t('session.savedTitle')}</Title>
         <Body>{t(`status.${performed.status}`)}</Body>
+        <Body>{counts}</Body>
         <Body>{t('session.savedBody')}</Body>
         <Button label={t('session.home')} onPress={onLeave} />
+        {discomfort}
       </Screen>
     );
   }
 
-  const resultOf = (exerciseId: string) =>
-    performed.exercises.find((exercise) => exercise.prescribedExerciseId === exerciseId)?.result ?? null;
+  if (isStopping) {
+    const stop = async () => {
+      // One at a time, so a lost connection leaves the rest unanswered instead of guessed.
+      for (const { id } of prescribed.exercises) {
+        if (resultOf(id) === null && !(await record(id, 'skipped'))) return;
+      }
+      setIsStopping(false);
+    };
+    return (
+      <Screen>
+        <Title>{t('session.stopTitle')}</Title>
+        <Body>{t('session.stopBody')}</Body>
+        {problem}
+        <Button
+          label={working ? t('common.working') : t('session.stopConfirm')}
+          disabled={working}
+          onPress={() => void stop()}
+        />
+        <Button
+          quiet
+          label={t('session.keepGoing')}
+          disabled={working}
+          onPress={() => setIsStopping(false)}
+        />
+        {discomfort}
+      </Screen>
+    );
+  }
+
   const index = prescribed.exercises.findIndex(({ id }) =>
     changing ? id === changing : resultOf(id) === null,
   );
   const exercise = prescribed.exercises[index];
 
   if (exercise) {
-    const answer = (result: ExerciseResult) =>
-      void send(`${exercise.id}:${result}`, (id, at) =>
-        recordExercise(patientId, performed.id, {
-          id,
-          prescribedExerciseId: exercise.id,
-          result,
-          recordedAt: at,
-        }),
-      );
+    const answer = (result: ExerciseResult) => void record(exercise.id, result);
+    const { durationSeconds, restSeconds } = exercise;
     return (
       <Screen key={exercise.id}>
         <Body>{t('session.position', { number: index + 1, total: prescribed.exercises.length })}</Body>
         <Title>{exercise.name}</Title>
-        {exercise.isPlaceholder && <ErrorMessage>{t('session.placeholder')}</ErrorMessage>}
-        <Card>
-          <Dosage exercise={exercise} />
-        </Card>
-        <Body>{exercise.instructions}</Body>
-        {exercise.precautions !== null && (
-          <Card>
-            <Heading>{t('session.precautions')}</Heading>
-            <Body>{exercise.precautions}</Body>
-          </Card>
-        )}
+        <ExerciseGuide exercise={exercise} />
+        {durationSeconds !== null && <Timer label={t('timer.exercise')} seconds={durationSeconds} />}
+        {restSeconds !== null && <Timer label={t('timer.rest')} seconds={restSeconds} />}
         {problem}
         <Button label={t('session.done')} disabled={working} onPress={() => answer('done')} />
         <Button
@@ -185,7 +233,11 @@ function SessionSteps({ patientId, date, session, onConfirmed, onOutOfDate, onLe
           onPress={() => answer('partly_done')}
         />
         <Button quiet label={t('session.skip')} disabled={working} onPress={() => answer('skipped')} />
-        <Button quiet label={t('session.leave')} disabled={working} onPress={onLeave} />
+        {discomfort}
+        <Button quiet label={t('session.pause')} disabled={working} onPress={onLeave} />
+        {!changing && (
+          <Button quiet label={t('session.stop')} disabled={working} onPress={() => setIsStopping(true)} />
+        )}
       </Screen>
     );
   }
@@ -194,6 +246,7 @@ function SessionSteps({ patientId, date, session, onConfirmed, onOutOfDate, onLe
     <Screen>
       <Title>{t('session.reviewTitle')}</Title>
       <Body>{t('session.reviewBody')}</Body>
+      <Body>{counts}</Body>
       {prescribed.exercises.map(({ id, name }) => (
         <Card key={id}>
           <Body>{name}</Body>
@@ -207,11 +260,37 @@ function SessionSteps({ patientId, date, session, onConfirmed, onOutOfDate, onLe
           />
         </Card>
       ))}
+      <Heading>{t('feedback.difficulty')}</Heading>
+      {DIFFICULTIES.map((option) => (
+        <Choice
+          key={option}
+          kind="radio"
+          label={t(`feedback.${option}`)}
+          selected={difficulty === option}
+          onPress={() => setDifficulty(difficulty === option ? null : option)}
+        />
+      ))}
+      <TextField
+        label={t('feedback.comment')}
+        value={comment}
+        onChangeText={setComment}
+        multiline
+        maxLength={2000}
+      />
+      {discomfort}
       {problem}
       <Button
         label={working ? t('common.working') : t('session.submit')}
         disabled={working}
-        onPress={() => void send('submit', (_id, at) => submitSession(patientId, performed.id, at))}
+        onPress={() =>
+          void send('submit', (_id, at) =>
+            submitSession(patientId, performed.id, {
+              submittedAt: at,
+              difficulty,
+              comment: comment.trim() || null,
+            }),
+          )
+        }
       />
     </Screen>
   );

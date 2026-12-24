@@ -1,4 +1,5 @@
 import { createApiClient } from '@step-ai/contracts';
+import { tokenStore } from '@/session/token-store';
 import { apiBaseUrl } from './base-url';
 
 // The app identifies itself with a bearer token only. Without this, phones also store and send cookies.
@@ -10,6 +11,10 @@ export function apiClient(token?: string) {
     credentials,
     headers: token ? { Authorization: `Bearer ${token}` } : {},
   });
+}
+
+export async function signedInClient() {
+  return apiClient((await tokenStore.read()) ?? undefined);
 }
 
 export type ApiFailure =
