@@ -11,7 +11,10 @@ export const SYNTHETIC = {
   patientB: { email: 'patient.b@step-ai.example', name: 'Test Patient B' },
 } as const;
 
-/** Clinician A cares for patient A, and clinician B for patient B. One patient is not activated. */
+/**
+ * Clinician A cares for patient A and may approve exercises. Clinician B cares for patient B.
+ * One patient is not activated.
+ */
 export async function createSyntheticData(prisma: PrismaClient, password: string) {
   const passwordHash = await hashPassword(password);
 
@@ -22,9 +25,11 @@ export async function createSyntheticData(prisma: PrismaClient, password: string
     });
     return user;
   };
-  const createClinician = async (person: { email: string; name: string }) => {
+  const createClinician = async (person: { email: string; name: string }, canApproveExercises = false) => {
     const user = await createUser(person, 'clinician');
-    return prisma.clinicianProfile.create({ data: { userId: user.id, displayName: person.name } });
+    return prisma.clinicianProfile.create({
+      data: { userId: user.id, displayName: person.name, canApproveExercises },
+    });
   };
   const createPatient = async (person: { email: string; name: string }) => {
     const user = await createUser(person, 'patient');
@@ -34,7 +39,7 @@ export async function createSyntheticData(prisma: PrismaClient, password: string
   };
 
   const admin = await createUser(SYNTHETIC.admin, 'admin');
-  const clinicianA = await createClinician(SYNTHETIC.clinicianA);
+  const clinicianA = await createClinician(SYNTHETIC.clinicianA, true);
   const clinicianB = await createClinician(SYNTHETIC.clinicianB);
   const patientA = await createPatient(SYNTHETIC.patientA);
   const patientB = await createPatient(SYNTHETIC.patientB);

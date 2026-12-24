@@ -22,6 +22,15 @@ export function Title({ children }: PropsWithChildren) {
   );
 }
 
+/** A smaller heading, inside a page that already has a title. */
+export function Heading({ children }: PropsWithChildren) {
+  return (
+    <Text accessibilityRole="header" style={styles.label}>
+      {children}
+    </Text>
+  );
+}
+
 export function Body({ children }: PropsWithChildren) {
   return <Text style={styles.body}>{children}</Text>;
 }

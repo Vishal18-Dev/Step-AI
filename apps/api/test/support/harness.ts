@@ -20,6 +20,11 @@ export function testEnv(database: string): Env {
     WEB_ORIGIN: 'http://localhost:3000',
     CORS_ORIGINS: [],
     ALLOW_PLACEHOLDER_EXERCISES: true,
+    MEDIA_ENDPOINT: process.env.TEST_MEDIA_ENDPOINT ?? 'http://localhost:7070',
+    MEDIA_REGION: 'us-east-1',
+    MEDIA_BUCKET: 'exercise-media-test',
+    MEDIA_ACCESS_KEY: 'stepai-local',
+    MEDIA_SECRET_KEY: 'stepai-local-secret',
     CLIENT_IP_HEADER: 'x-forwarded-for',
   };
 }

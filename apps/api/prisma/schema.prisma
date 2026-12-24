@@ -140,15 +140,19 @@ model PatientProfile {
 }
 
 model ClinicianProfile {
-  id          String   @id @default(uuid()) @db.Uuid
-  userId      String   @unique @map("user_id") @db.Uuid
-  displayName String   @map("display_name")
-  createdAt   DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
-  updatedAt   DateTime @updatedAt @map("updated_at") @db.Timestamptz(3)
+  id                  String   @id @default(uuid()) @db.Uuid
+  userId              String   @unique @map("user_id") @db.Uuid
+  displayName         String   @map("display_name")
+  /// Held by the clinical lead. Approving exercises is a permission of its own, not part of the role.
+  canApproveExercises Boolean  @default(false) @map("can_approve_exercises")
+  createdAt           DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt           DateTime @updatedAt @map("updated_at") @db.Timestamptz(3)
 
-  user        User                @relation(fields: [userId], references: [id], onDelete: Restrict)
-  assignments PatientAssignment[]
-  invitations Invitation[]
+  user              User                @relation(fields: [userId], references: [id], onDelete: Restrict)
+  assignments       PatientAssignment[]
+  invitations       Invitation[]
+  exercisesWritten  ExerciseVersion[]   @relation("writtenBy")
+  exercisesApproved ExerciseVersion[]   @relation("approvedBy")
 
   @@map("clinician_profiles")
 }
@@ -193,8 +197,10 @@ model Invitation {
 // ---------------------------------------------------------------------------
 
 model Exercise {
-  id        String   @id @default(uuid()) @db.Uuid
-  createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+  id        String    @id @default(uuid()) @db.Uuid
+  /// A retired exercise cannot be added to programs any more. Programs that already use it keep it.
+  retiredAt DateTime? @map("retired_at") @db.Timestamptz(3)
+  createdAt DateTime  @default(now()) @map("created_at") @db.Timestamptz(3)
 
   versions ExerciseVersion[]
 
@@ -202,22 +208,52 @@ model Exercise {
 }
 
 /// What patients read. Locked by a trigger once approved, so past sessions keep the wording they used.
+/// The migration allows one version per exercise that is not approved yet: its draft.
 model ExerciseVersion {
-  id            String    @id @default(uuid()) @db.Uuid
-  exerciseId    String    @map("exercise_id") @db.Uuid
-  versionNumber Int       @map("version_number")
-  name          String
-  instructions  String
+  id               String    @id @default(uuid()) @db.Uuid
+  exerciseId       String    @map("exercise_id") @db.Uuid
+  versionNumber    Int       @map("version_number")
+  name             String
+  instructions     String
+  /// Empty means nobody has written any. Patients are shown nothing rather than an assurance.
+  precautions      String?
+  mediaId          String?   @map("media_id") @db.Uuid
+  /// Says what the photo or video shows, for people who cannot see it.
+  mediaDescription String?   @map("media_description")
   /// Stand-in content for development. Never clinically reviewed.
-  isPlaceholder Boolean   @map("is_placeholder")
-  approvedAt    DateTime? @map("approved_at") @db.Timestamptz(3)
-  createdAt     DateTime  @default(now()) @map("created_at") @db.Timestamptz(3)
+  isPlaceholder    Boolean   @map("is_placeholder")
+  /// The clinician who last edited it. Empty only for the made-up development content.
+  writtenById      String?   @map("written_by_id") @db.Uuid
+  /// Set when the draft is ready for the clinical lead. Editing the draft clears it.
+  submittedAt      DateTime? @map("submitted_at") @db.Timestamptz(3)
+  approvedAt       DateTime? @map("approved_at") @db.Timestamptz(3)
+  approvedById     String?   @map("approved_by_id") @db.Uuid
+  /// Goes up with every edit, so an approval cannot land on wording the approver has not seen.
+  revision         Int       @default(1)
+  createdAt        DateTime  @default(now()) @map("created_at") @db.Timestamptz(3)
 
   exercise   Exercise             @relation(fields: [exerciseId], references: [id], onDelete: Restrict)
+  media      ExerciseMedia?       @relation(fields: [mediaId], references: [id], onDelete: Restrict)
+  writtenBy  ClinicianProfile?    @relation("writtenBy", fields: [writtenById], references: [id], onDelete: Restrict)
+  approvedBy ClinicianProfile?    @relation("approvedBy", fields: [approvedById], references: [id], onDelete: Restrict)
   prescribed PrescribedExercise[]
 
   @@unique([exerciseId, versionNumber])
   @@map("exercise_versions")
+}
+
+/// A photo or video in object storage. Never changed once checked: a replacement is a new row.
+model ExerciseMedia {
+  id          String    @id @default(uuid()) @db.Uuid
+  contentType String    @map("content_type")
+  sizeBytes   Int       @map("size_bytes")
+  /// Set once the stored file has been checked against the type and size above.
+  checkedAt   DateTime? @map("checked_at") @db.Timestamptz(3)
+  createdAt   DateTime  @default(now()) @map("created_at") @db.Timestamptz(3)
+
+  versions ExerciseVersion[]
+
+  @@map("exercise_media")
 }
 
 // ---------------------------------------------------------------------------

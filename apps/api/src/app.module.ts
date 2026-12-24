@@ -11,10 +11,13 @@ import { ConfigModule } from './config/config.module.js';
 import type { Env } from './config/env.js';
 import { DatabaseModule } from './database/database.module.js';
 import { ExercisesController } from './exercises/exercises.controller.js';
+import { ExercisesService } from './exercises/exercises.service.js';
 import { HealthController } from './health/health.controller.js';
 import { InvitationsController } from './invitations/invitations.controller.js';
 import { InvitationsService } from './invitations/invitations.service.js';
 import { MeController } from './me/me.controller.js';
+import { MediaStorage } from './media/media-storage.js';
+import { MediaController } from './media/media.controller.js';
 import { PatientsModule } from './patients/patients.module.js';
 import { ProgramsController } from './programs/programs.controller.js';
 import { ProgramsService } from './programs/programs.service.js';
@@ -55,12 +58,15 @@ export class AppModule {
         CliniciansController,
         InvitationsController,
         ExercisesController,
+        MediaController,
         ProgramsController,
         SessionsController,
       ],
       providers: [
         { provide: APP_FILTER, useClass: ErrorFilter },
         InvitationsService,
+        MediaStorage,
+        ExercisesService,
         ProgramsService,
         SessionsService,
       ],

@@ -6,6 +6,7 @@ export const patient = {
   role: 'patient',
   patientId: '4b4a5f3e-6f3f-4a55-9d2b-0d3a3f1c2b11',
   clinicianId: null,
+  canApproveExercises: false,
   twoFactorSetupRequired: false,
 };
 

@@ -60,12 +60,20 @@ jobs:
       API_URL: http://localhost:4000
       NEXT_TELEMETRY_DISABLED: 1
       ALLOW_PLACEHOLDER_EXERCISES: true
+      MEDIA_ENDPOINT: http://localhost:7070
+      MEDIA_BUCKET: exercise-media
+      MEDIA_ACCESS_KEY: stepai-local
+      MEDIA_SECRET_KEY: stepai-local-secret
     steps:
       - uses: actions/checkout@v4
       - uses: pnpm/action-setup@v4
       - uses: actions/setup-node@v4
         with: { node-version-file: .nvmrc, cache: pnpm }
       - run: pnpm install --frozen-lockfile
+      - name: Start the file storage
+        run: |
+          docker compose up -d media
+          curl --silent --output /dev/null --retry 30 --retry-delay 1 --retry-all-errors http://localhost:7070
       - run: pnpm --filter @step-ai/api test
       - run: NODE_ENV=production pnpm --filter @step-ai/clinician-web build
       - run: pnpm --filter @step-ai/clinician-web exec playwright install --with-deps chromium

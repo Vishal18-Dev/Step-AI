@@ -5,6 +5,9 @@ import type { Prisma } from '../generated/prisma/client.js';
 export type AuditAction =
   | 'auth.session_created'
   | 'clinician.listed'
+  | 'exercise.approved'
+  | 'exercise.retired'
+  | 'exercise.restored'
   | 'invitation.created'
   | 'invitation.used'
   | 'patient.access_denied'
@@ -20,7 +23,7 @@ export type AuditAction =
 export interface AuditEntry {
   action: AuditAction;
   actorUserId: string;
-  targetType?: 'patient';
+  targetType?: 'patient' | 'exercise';
   targetId?: string;
   requestId?: string;
 }

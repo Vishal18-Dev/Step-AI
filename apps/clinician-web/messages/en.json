@@ -1,7 +1,10 @@
 {
   "app": {
     "name": "Step AI",
-    "area": "Clinician dashboard"
+    "area": "Clinician dashboard",
+    "sections": "Sections",
+    "patients": "Patients",
+    "exercises": "Exercises"
   },
   "signIn": {
     "title": "Sign in",
@@ -140,5 +143,72 @@
     "title": "Page not found",
     "help": "It may not exist, or you may not have access to it.",
     "back": "All patients"
+  },
+  "exercises": {
+    "title": "Exercise library",
+    "help": "Shared by every clinician in the clinic. Only approved exercises can go into a program.",
+    "add": "Add exercise",
+    "empty": "No exercises yet.",
+    "name": "Name",
+    "state": "Status",
+    "states": {
+      "draft": "Draft",
+      "inReview": "Waiting for approval",
+      "approved": "Approved",
+      "approvedChangeDrafted": "Approved, with a draft change",
+      "approvedChangeInReview": "Approved, with a change waiting for approval",
+      "retired": "Retired"
+    }
+  },
+  "exercise": {
+    "back": "Exercise library",
+    "change": "Change exercise",
+    "editDraft": "Edit draft",
+    "retired": "Retired. This exercise can't be added to programs. Programs that already use it keep it.",
+    "draftTitle": "Draft",
+    "inReviewTitle": "Waiting for approval",
+    "draftOfNew": "Clinicians can't prescribe this until it is approved.",
+    "draftOfApproved": "Clinicians keep prescribing the approved version below until this change is approved.",
+    "approvedTitle": "Approved version",
+    "approvedBy": "Approved by {name} on {date}",
+    "placeholder": "Placeholder, not a real exercise",
+    "name": "Name",
+    "instructions": "Instructions",
+    "precautions": "Precautions",
+    "noPrecautions": "None written",
+    "media": "Photo or video",
+    "writtenBy": "Last edited by",
+    "submit": "Send for approval",
+    "approve": "Approve",
+    "waitingForApproval": "A clinical lead needs to approve this.",
+    "draftChanged": "This draft changed after you opened it. Review it again before approving.",
+    "discard": "Discard draft",
+    "discardHelp": "The draft will be deleted. This can't be undone.",
+    "discardConfirm": "Delete the draft",
+    "retire": "Retire exercise",
+    "retireHelp": "Stops new programs from using it. Programs that already use it keep it.",
+    "restore": "Bring back exercise"
+  },
+  "exerciseForm": {
+    "titleNew": "Add an exercise",
+    "titleEdit": "Change exercise",
+    "editHelp": "Patients keep the approved wording until this change is approved and their program is changed.",
+    "name": "Name",
+    "instructions": "Instructions for the patient",
+    "precautions": "Precautions",
+    "precautionsHelp": "Optional. Shown to the patient with the instructions.",
+    "media": "Photo or video",
+    "mediaAdd": "Add a photo or video",
+    "mediaReplace": "Replace it",
+    "mediaHelp": "JPEG, PNG or WebP up to 10 MB, or MP4 up to 200 MB.",
+    "mediaPreview": "Preview of the photo or video",
+    "mediaDescription": "Describe what it shows",
+    "mediaDescriptionHelp": "Read aloud to people who can't see it.",
+    "mediaRemove": "Remove photo or video",
+    "uploading": "Uploading…",
+    "uploadFirst": "Wait for the upload to finish.",
+    "uploadFailed": "The upload did not work. Choose the file again.",
+    "uploadNotAccepted": "This file can't be used. Check its format and size.",
+    "submit": "Save draft"
   }
 }

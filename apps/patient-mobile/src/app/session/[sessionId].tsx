@@ -9,7 +9,7 @@ import { recordExercise, startSession, submitSession } from '@/api/exercise-api'
 import { Dosage } from '@/exercise/dosage';
 import { useToday } from '@/exercise/use-today';
 import { useSession } from '@/session/session';
-import { Body, Button, Card, ErrorMessage, Screen, Title } from '@/ui/components';
+import { Body, Button, Card, ErrorMessage, Heading, Screen, Title } from '@/ui/components';
 import { colors } from '@/ui/theme';
 
 export default function SessionScreen() {
@@ -170,6 +170,12 @@ function SessionSteps({ patientId, date, session, onConfirmed, onOutOfDate, onLe
           <Dosage exercise={exercise} />
         </Card>
         <Body>{exercise.instructions}</Body>
+        {exercise.precautions !== null && (
+          <Card>
+            <Heading>{t('session.precautions')}</Heading>
+            <Body>{exercise.precautions}</Body>
+          </Card>
+        )}
         {problem}
         <Button label={t('session.done')} disabled={working} onPress={() => answer('done')} />
         <Button

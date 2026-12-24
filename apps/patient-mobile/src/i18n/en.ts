@@ -51,6 +51,7 @@ export const en = {
     start: 'Start session',
     position: 'Exercise {{number}} of {{total}}',
     placeholder: 'This is a placeholder for testing. It is not a real exercise.',
+    precautions: 'Precautions',
     done: 'Done',
     partlyDone: 'Did part of it',
     skip: 'Skip',

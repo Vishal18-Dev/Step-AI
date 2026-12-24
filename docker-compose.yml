@@ -1,4 +1,4 @@
-# The development database. Synthetic data only.
+# The development database and file storage. Synthetic data only.
 services:
   postgres:
     image: postgres:17
@@ -8,5 +8,15 @@ services:
       POSTGRES_DB: stepai
     ports: ['127.0.0.1:5432:5432']
     volumes: ['postgres-data:/var/lib/postgresql/data']
+  # S3-compatible storage for exercise photos and videos.
+  media:
+    image: ghcr.io/versity/versitygw:v1.12.0
+    command: ['--cors-allow-origin', 'http://localhost:3000', 'posix', '/data']
+    environment:
+      ROOT_ACCESS_KEY_ID: stepai-local
+      ROOT_SECRET_ACCESS_KEY: stepai-local-secret
+    ports: ['127.0.0.1:7070:7070']
+    volumes: ['media-data:/data']
 volumes:
   postgres-data:
+  media-data:

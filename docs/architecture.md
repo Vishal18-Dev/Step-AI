@@ -39,7 +39,19 @@ A clinician creates a patient, then an invitation code to hand over. The code is
 | All skipped   | Skipped             |
 | Anything else | Partially completed |
 
-Exercises need clinical approval before they can be prescribed. The one placeholder has none, and can be prescribed only where `ALLOW_PLACEHOLDER_EXERCISES` is on. Keep that off for real patients.
+The one placeholder exercise has had no clinical review, and can be prescribed only where `ALLOW_PLACEHOLDER_EXERCISES` is on. Keep that off for real patients.
+
+## Exercise library
+
+One library serves the clinic. It holds what patients read, never a patient's own dosage.
+
+1. **A clinician writes a draft and sends it for approval.** Editing a draft withdraws it from approval.
+2. **Approving needs its own permission,** `can_approve_exercises`, held by the clinical lead. It is not part of the clinician role. An approver may approve their own draft, and the exercise shows who wrote it and who approved it.
+3. **An approval names the exact revision the approver saw.** If the draft changed in the meantime, it is refused.
+4. **Changing an approved exercise starts a new draft.** The approved wording stays in use until the change is approved, and existing programs keep the wording they were published with.
+5. **Only the newest approved version can go into a program.** Retired exercises can't.
+
+Photos and videos live in a private S3-compatible bucket, never in the database. The browser uploads straight to it with a signed link that fixes the type and size and can't overwrite a file. The API then checks what arrived before an exercise can use it. Viewing links last an hour.
 
 ## Audit log
 
@@ -53,5 +65,8 @@ Every API error outside the sign-in routes has the shape `{ error: { code, messa
 
 - **Hosting.** The load balancer must set the header named in `CLIENT_IP_HEADER` itself and discard any value the caller sent, or sign-in limits can be avoided.
 - **Database roles.** In production, the API should connect as a role that does not own the tables, so that it cannot remove the audit trigger.
+- **Who may approve exercises.** The permission is set in the database until there are screens for managing staff accounts.
+- **Unused uploads** are not cleaned up yet.
+- **Media hosting.** The bucket must be private and allow browser uploads (CORS `PUT`) from the website's address.
 - **App store identifiers** for Android and iOS.
 - **Password reset.** It needs a way to reach people, which depends on the invitation channel.

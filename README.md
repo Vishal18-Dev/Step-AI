@@ -43,6 +43,8 @@ pnpm --filter @step-ai/clinician-web dev     # http://localhost:3000
 pnpm --filter @step-ai/patient-mobile start  # then press a for Android or i for iOS
 ```
 
+`docker compose` runs both PostgreSQL and the storage for exercise photos and videos. In the synthetic data, Clinician A may approve exercises and Clinician B may not.
+
 Clinicians must set up an authenticator app the first time they sign in. Patients only need a password.
 
 To try the whole path, sign in to the website as a clinician, add a patient, create an invitation code and publish a program for today. Then open the patient app, choose "I have an invitation code" and do the session. It appears on the patient's page on the website.
@@ -54,7 +56,7 @@ pnpm lint && pnpm format:check && pnpm typecheck
 pnpm test
 ```
 
-API tests need the PostgreSQL server from `docker compose`. They create and remove their own databases. Set `TEST_DATABASE_URL` to use another server.
+API tests need the PostgreSQL server from `docker compose`. They create and remove their own databases, and use the file storage from `docker compose` too. Set `TEST_DATABASE_URL` to use another server.
 
 The website test runs against a freshly seeded database, with the API and website running:
 

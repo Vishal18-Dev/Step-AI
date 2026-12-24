@@ -6,7 +6,7 @@ import { ApiError } from '../common/api-error.js';
 import { fromDateColumn, toDateColumn } from '../common/dates.js';
 import { ENV, type Env } from '../config/env.js';
 import { PrismaService } from '../database/prisma.service.js';
-import { prescribable } from '../exercises/prescribable.js';
+import { findPrescribable } from '../exercises/prescribable.js';
 import type { Prisma } from '../generated/prisma/client.js';
 import { lockPatient } from '../patients/lock-patient.js';
 import type { NewProgramVersion, PrescribedSession, Program } from './program.schemas.js';
@@ -121,11 +121,12 @@ export class ProgramsService {
     const ids = new Set(
       input.sessions.flatMap((session) => session.exercises.map((item) => item.exerciseVersionId)),
     );
-    const allowed = await tx.exerciseVersion.count({
-      where: { AND: [{ id: { in: [...ids] } }, prescribable(this.env)] },
-    });
-    if (allowed !== ids.size) {
-      throw ApiError.conflict('EXERCISE_NOT_APPROVED', 'Only approved exercises can be prescribed.');
+    const allowed = new Set((await findPrescribable(tx, this.env)).map(({ id }) => id));
+    if ([...ids].some((id) => !allowed.has(id))) {
+      throw ApiError.conflict(
+        'EXERCISE_NOT_APPROVED',
+        'Only the newest approved version of an exercise can be prescribed.',
+      );
     }
   }
 }
@@ -148,6 +149,7 @@ export function toPrescribedSession(row: SessionRow): PrescribedSession {
       id: item.id,
       name: item.exerciseVersion.name,
       instructions: item.exerciseVersion.instructions,
+      precautions: item.exerciseVersion.precautions,
       isPlaceholder: item.exerciseVersion.isPlaceholder,
       sets: item.sets,
       repetitions: item.repetitions,

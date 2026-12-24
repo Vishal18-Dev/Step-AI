@@ -11,6 +11,7 @@ export interface Principal {
   twoFactorEnabled: boolean;
   patientId: string | null;
   clinicianId: string | null;
+  canApproveExercises: boolean;
 }
 
 export type AuthenticatedRequest = Request & { principal?: Principal };
