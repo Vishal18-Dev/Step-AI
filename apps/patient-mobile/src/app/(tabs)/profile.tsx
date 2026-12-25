@@ -2,6 +2,7 @@ import { useTranslation } from 'react-i18next';
 import { useSession } from '@/session/session';
 import { useSetup } from '@/session/setup';
 import { Body, Button, Card, Heading, Screen, Title } from '@/ui/components';
+import { WordingSections } from '@/ui/wording-sections';
 
 export default function ProfileScreen() {
   const { t } = useTranslation();
@@ -22,7 +23,7 @@ export default function ProfileScreen() {
       </Card>
       <Card>
         <Heading>{t('welcome.privacy')}</Heading>
-        <Body>{wording.privacy.text}</Body>
+        <WordingSections sections={wording.privacy.sections} isReviewed={wording.isReviewed} />
       </Card>
       <Button quiet label={t('profile.signOut')} onPress={() => void signOut()} />
     </Screen>

@@ -12,9 +12,13 @@ export const patient = {
 
 export const base = `/patients/${patient.patientId}`;
 export const wording = {
-  isPlaceholder: true,
-  privacy: { version: 'v1', text: 'Placeholder privacy notice' },
-  discomfort: { message: 'Placeholder safety message', options: [{ id: 'o1', label: 'Placeholder option' }] },
+  isReviewed: false,
+  privacy: { version: 'v1', sections: [{ heading: 'About', text: 'Placeholder privacy notice' }] },
+  discomfort: {
+    emergencyNumber: '000',
+    guidance: [{ heading: 'Help', text: 'Placeholder safety message' }],
+    options: [{ id: 'o1', label: 'Placeholder option' }],
+  },
 };
 export const onboarding = {
   privacyAccepted: true,

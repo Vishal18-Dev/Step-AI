@@ -125,6 +125,8 @@ export const en = {
     comment: 'In your own words',
     notMonitored:
       'Your clinician sees this the next time they open your record. Nobody is alerted right away.',
+    call: 'Call {{number}}',
+    callFailed: 'This device cannot make the call. Use another phone to call {{number}}.',
     send: 'Send to my clinician',
     notSent: 'That was not sent. Check your internet connection and try again.',
     sentTitle: 'Sent to your clinician',
@@ -187,5 +189,10 @@ export const en = {
     clinicianIs: 'Clinician: {{names}}',
     signOut: 'Sign out',
   },
-  common: { working: 'Please wait…', retry: 'Try again', back: 'Back' },
+  common: {
+    working: 'Please wait…',
+    retry: 'Try again',
+    back: 'Back',
+    draftWording: 'Draft for testing. This text has not been reviewed yet.',
+  },
 } as const;
