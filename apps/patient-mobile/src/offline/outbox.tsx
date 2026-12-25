@@ -28,6 +28,8 @@ interface Outbox {
   isStuck: boolean;
   /** Changes whenever the server may have something new to say. */
   syncs: number;
+  /** Changes when the phone's copy of the coming days was renewed. */
+  upcomingAt: number;
   /** Resolves once the change is safely on the phone. Sending it goes on in the background. */
   add: (change: Change) => Promise<void>;
   sendNow: () => void;
@@ -74,6 +76,7 @@ export function OutboxProvider({ patientId, children }: PropsWithChildren<{ pati
   const [confirmed, setConfirmed] = useState<{ performed: PerformedSession; at: number }[]>([]);
   const [isStuck, setIsStuck] = useState(false);
   const [syncs, setSyncs] = useState(0);
+  const [upcomingAt, setUpcomingAt] = useState(0);
   /** Null until read from the phone, so that nothing can overwrite what an earlier run left behind. */
   const current = useRef<OutboxItem[] | null>(null);
   const lastUpdate = useRef<Promise<void>>(Promise.resolve());
@@ -153,7 +156,9 @@ export function OutboxProvider({ patientId, children }: PropsWithChildren<{ pati
     void update((all) => all).catch(() => undefined);
     const refresh = () => {
       void sendAll();
-      void fetchUpcoming(patientId);
+      void fetchUpcoming(patientId).then((result) => {
+        if ('data' in result) setUpcomingAt(Date.now());
+      });
       void fetchProgram(patientId);
     };
     refresh();
@@ -180,6 +185,7 @@ export function OutboxProvider({ patientId, children }: PropsWithChildren<{ pati
       refused: items.filter(({ refused }) => refused),
       isStuck,
       syncs,
+      upcomingAt,
       add,
       sendNow: () => void sendAll(),
       dismissRefused: () => update((all) => all.filter(({ refused }) => !refused)),
@@ -191,7 +197,7 @@ export function OutboxProvider({ patientId, children }: PropsWithChildren<{ pati
           items,
         ),
     }),
-    [items, confirmed, isStuck, syncs, add, sendAll, update],
+    [items, confirmed, isStuck, syncs, upcomingAt, add, sendAll, update],
   );
   return <OutboxContext value={outbox}>{children}</OutboxContext>;
 }

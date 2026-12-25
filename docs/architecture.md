@@ -70,6 +70,16 @@ The patient app works the same with and without a connection.
 
 Encryption needs a development build. In Expo Go and in a browser, nothing is kept after the app closes.
 
+## Reminders
+
+The phone schedules reminders itself, from the 14 days it keeps. No server or push service is involved.
+
+- **Off until the patient turns them on.** They choose sessions, snacks or both, the time, and the hours outside which no reminder ever comes. These choices stay on that phone.
+- **The plan is rebuilt whenever something changes:** the program, an answer, a setting, or opening the app. What was already recorded gets no reminder. Signing out removes them all.
+- **The text says nothing about health,** because it shows on a locked screen.
+- **They run out.** An iPhone keeps 64 at most, so the app sets the next 60. Someone who does not open the app for two weeks, or sooner with many snacks, stops getting them. Reaching those patients needs push notifications from the server, and so the app store accounts.
+- Android may deliver them some minutes late, because the app does not ask for exact alarms.
+
 ## Exercise library
 
 One library serves the clinic. It holds what patients read, never a patient's own dosage.

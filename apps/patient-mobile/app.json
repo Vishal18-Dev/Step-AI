@@ -36,6 +36,13 @@
           "useSQLCipher": true
         }
       ],
+      [
+        "expo-notifications",
+        {
+          "color": "#0f6b66",
+          "enableRemoteNotifications": false
+        }
+      ],
       "expo-localization",
       "expo-video"
     ],

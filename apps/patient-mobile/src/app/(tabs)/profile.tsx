@@ -1,3 +1,4 @@
+import { useRouter } from 'expo-router';
 import { useTranslation } from 'react-i18next';
 import { useOutbox } from '@/offline/outbox';
 import { OutboxNotice } from '@/offline/outbox-notice';
@@ -8,6 +9,7 @@ import { WordingSections } from '@/ui/wording-sections';
 
 export default function ProfileScreen() {
   const { t } = useTranslation();
+  const router = useRouter();
   const { signOut } = useSession();
   const { state } = useSetup();
   const { waiting, refused } = useOutbox();
@@ -24,6 +26,7 @@ export default function ProfileScreen() {
           <Body>{t('profile.clinicianIs', { names: onboarding.clinicians.join(', ') })}</Body>
         )}
       </Card>
+      <Button quiet label={t('reminders.title')} onPress={() => router.push('/reminders')} />
       <Card>
         <Heading>{t('welcome.privacy')}</Heading>
         <WordingSections sections={wording.privacy.sections} isReviewed={wording.isReviewed} />
