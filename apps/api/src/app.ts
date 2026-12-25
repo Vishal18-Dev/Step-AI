@@ -11,7 +11,7 @@ import { assertWordingAllowed } from './wording/wording.js';
 
 /** Builds the application exactly as it runs in production. Tests use this too. */
 export async function createApp(env: Env): Promise<NestExpressApplication> {
-  assertWordingAllowed(env.ALLOW_PLACEHOLDER_CONTENT);
+  assertWordingAllowed(env.ALLOW_PLACEHOLDER_CONTENT, env.PRIVACY_CONTACT);
   const app = await NestFactory.create<NestExpressApplication>(AppModule.forRoot(env), {
     bodyParser: false,
     bufferLogs: true,

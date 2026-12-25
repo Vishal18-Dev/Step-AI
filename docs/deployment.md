@@ -22,18 +22,19 @@ Keep separate development, staging and production environments, with their own d
 
 Keep secrets in the host's secret store, never in the repository or an image.
 
-| API setting                            | Value                                                                          |
-| -------------------------------------- | ------------------------------------------------------------------------------ |
-| `DATABASE_URL`                         | The limited role made below, with TLS (`?sslmode=verify-full`)                 |
-| `BETTER_AUTH_SECRET`                   | **Secret.** `openssl rand -base64 32`. Different in each environment           |
-| `WEB_ORIGIN`                           | The website's public address, such as `https://clinic.example`                 |
-| `MEDIA_ENDPOINT`, `MEDIA_REGION`       | The file storage. Phones and browsers must be able to reach this address       |
-| `MEDIA_BUCKET`                         | A private bucket                                                               |
-| `MEDIA_ACCESS_KEY`, `MEDIA_SECRET_KEY` | **Secret.** A key that can read and write only that bucket                     |
-| `CLIENT_IP_HEADER`                     | The header with the caller's address. See below                                |
-| `ALLOW_PLACEHOLDER_CONTENT`            | Leave out in production. The API then refuses to start with unreviewed wording |
-| `CORS_ORIGINS`                         | Leave out                                                                      |
-| `LOG_LEVEL`                            | `info`                                                                         |
+| API setting                            | Value                                                                                                                                    |
+| -------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------- |
+| `DATABASE_URL`                         | The limited role made below, with TLS (`?sslmode=verify-full`)                                                                           |
+| `BETTER_AUTH_SECRET`                   | **Secret.** `openssl rand -base64 32`. Different in each environment                                                                     |
+| `WEB_ORIGIN`                           | The website's public address, such as `https://clinic.example`                                                                           |
+| `MEDIA_ENDPOINT`, `MEDIA_REGION`       | The file storage. Phones and browsers must be able to reach this address                                                                 |
+| `MEDIA_BUCKET`                         | A private bucket                                                                                                                         |
+| `MEDIA_ACCESS_KEY`, `MEDIA_SECRET_KEY` | **Secret.** A key that can read and write only that bucket                                                                               |
+| `CLIENT_IP_HEADER`                     | The header with the caller's address. See below                                                                                          |
+| `PRIVACY_CONTACT`                      | Name and phone number for the privacy notice. The API refuses to start without it. Not secret, but keep it out of this public repository |
+| `ALLOW_PLACEHOLDER_CONTENT`            | Leave out in production. The API then refuses to start with unreviewed wording                                                           |
+| `CORS_ORIGINS`                         | Leave out                                                                                                                                |
+| `LOG_LEVEL`                            | `info`                                                                                                                                   |
 
 The website needs one setting, `API_URL`: the API's private address.
 
