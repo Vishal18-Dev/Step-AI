@@ -13,9 +13,9 @@
 
 ### A privacy reviewer
 
-- [ ] Review the privacy notice, and add the clinic's name and contact person.
+- [ ] Review the privacy notice, and add the contact person.
 - [ ] Say which laws and approvals apply, including where the data may be stored.
-- [ ] If patient data will be used for research, say how patients agree to that. The draft notice promises it won't be without a separate agreement.
+- [ ] Confirm that patient data is not used for research. That is the working assumption, and the notice promises it. If it changes, patients must be asked separately first.
 - [ ] **Decide how long records are kept and how they are deleted.** See the limits below.
 - [ ] Complete the incident steps in [deployment.md](deployment.md): who is told, and how soon.
 
