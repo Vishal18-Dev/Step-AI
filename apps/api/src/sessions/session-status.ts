@@ -10,8 +10,8 @@ export function statusFromResults(results: ExerciseResult[]): Exclude<SessionSta
 
 /**
  * How many days after its own day a session can still be recorded before it counts as missed.
- * 0 means it is missed once its day has ended. The clinical lead has not confirmed this yet, and
- * this is the only place to change it: missed is worked out on reading and never stored.
+ * 0 means it is missed once its day has ended. This is the only place to change it: missed is worked
+ * out on reading and never stored.
  */
 export const MISSED_AFTER_DAYS = 0;
 

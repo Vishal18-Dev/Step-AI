@@ -3726,7 +3726,7 @@
       "Wording": {
         "type": "object",
         "properties": {
-          "isPlaceholder": {
+          "isReviewed": {
             "type": "boolean"
           },
           "privacy": {
@@ -3735,21 +3735,56 @@
               "version": {
                 "type": "string"
               },
-              "text": {
-                "type": "string"
+              "sections": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "properties": {
+                    "heading": {
+                      "type": "string"
+                    },
+                    "text": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "heading",
+                    "text"
+                  ],
+                  "additionalProperties": false
+                }
               }
             },
             "required": [
               "version",
-              "text"
+              "sections"
             ],
             "additionalProperties": false
           },
           "discomfort": {
             "type": "object",
             "properties": {
-              "message": {
+              "emergencyNumber": {
                 "type": "string"
+              },
+              "guidance": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "properties": {
+                    "heading": {
+                      "type": "string"
+                    },
+                    "text": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "heading",
+                    "text"
+                  ],
+                  "additionalProperties": false
+                }
               },
               "options": {
                 "type": "array",
@@ -3772,14 +3807,15 @@
               }
             },
             "required": [
-              "message",
+              "emergencyNumber",
+              "guidance",
               "options"
             ],
             "additionalProperties": false
           }
         },
         "required": [
-          "isPlaceholder",
+          "isReviewed",
           "privacy",
           "discomfort"
         ],

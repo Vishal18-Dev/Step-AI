@@ -997,13 +997,20 @@ export interface components {
             nextCursor: string | null;
         };
         Wording: {
-            isPlaceholder: boolean;
+            isReviewed: boolean;
             privacy: {
                 version: string;
-                text: string;
+                sections: {
+                    heading: string;
+                    text: string;
+                }[];
             };
             discomfort: {
-                message: string;
+                emergencyNumber: string;
+                guidance: {
+                    heading: string;
+                    text: string;
+                }[];
                 options: {
                     id: string;
                     label: string;

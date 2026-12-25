@@ -52,10 +52,10 @@ The one placeholder exercise has had no clinical review, and can be prescribed o
 
 ## Privacy notice, discomfort and safety wording
 
-The privacy notice and everything the app says about discomfort live in `apps/api/src/wording/wording.ts`. They are placeholders, and the API does not start with them unless `ALLOW_PLACEHOLDER_CONTENT` is on. Nobody on the development team may write the real text.
+The privacy notice and everything the app says about discomfort live in `apps/api/src/wording/wording.ts`. Each part of the safety text names the published guidance it restates. **Both are drafts.** The clinical lead must review the safety text, and a privacy reviewer the notice. Until `isReviewed` is set, the app marks them as drafts, and the API does not start unless `ALLOW_PLACEHOLDER_CONTENT` is on.
 
 - **A patient accepts the privacy notice before seeing any exercise.** The version and time are stored. A new version asks everyone again.
-- **A discomfort report is passed on, never judged.** The app shows the approved wording, stores the words the patient chose, and gives no advice of its own. It says that nobody is alerted right away, because clinicians see reports only when they use the website. Marking a report as reviewed stores who did it first, and when.
+- **A discomfort report is passed on, never judged.** The app shows the approved wording, stores the words the patient chose, and gives no advice of its own. The same text and emergency number are shown whatever they choose. It says that nobody is alerted right away, because clinicians see reports only when they use the website. Marking a report as reviewed stores who did it first, and when.
 
 ## Exercise library
 
@@ -81,9 +81,9 @@ Every API error outside the sign-in routes has the shape `{ error: { code, messa
 
 - **Hosting.** The load balancer must set the header named in `CLIENT_IP_HEADER` itself and discard any value the caller sent, or sign-in limits can be avoided.
 - **Database roles.** In production, the API should connect as a role that does not own the tables, so that it cannot remove the audit trigger.
-- **Who may approve exercises.** The permission is set in the database until there are screens for managing staff accounts.
-- **Wording and first sign-in.** The privacy notice, the discomfort choices and message, and what else a patient must fill in.
-- **When a session counts as missed.** The clinical lead has not confirmed the rule above.
+- **Approving exercises.** One clinical lead approves for now. The permission is set in the database until there are screens for managing staff accounts.
+- **Review of the wording.** The clinic's name and contact person are still missing from the privacy notice, and it exists only in English. Patients take back their agreement through the contact person, because the app has no button for it.
+- **First sign-in.** It asks for nothing beyond the privacy notice, because nothing in Step AI uses more. A readiness questionnaire would be the clinical lead's choice.
 - **Unused uploads** are not cleaned up yet.
 - **Media hosting.** The bucket must be private and allow browser uploads (CORS `PUT`) from the website's address.
 - **App store identifiers** for Android and iOS.

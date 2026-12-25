@@ -12,6 +12,7 @@ export class WordingController {
   @AllowAnySignedIn()
   @ApiReturns(wordingSchema)
   get(): z.infer<typeof wordingSchema> {
-    return WORDING;
+    // Parsing leaves out the sources, which are for reviewers.
+    return wordingSchema.parse(WORDING);
   }
 }

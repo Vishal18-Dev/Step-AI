@@ -2,7 +2,7 @@ import { randomUUID } from 'node:crypto';
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
 import { weekDays } from '../src/programs/schedule.js';
 import { SYNTHETIC } from '../src/seed/synthetic-data.js';
-import { assertWordingAllowed, WORDING } from '../src/wording/wording.js';
+import { assertWordingAllowed, WORDING, wordingSchema } from '../src/wording/wording.js';
 import { type Harness, PASSWORD, startHarness } from './support/harness.js';
 
 let h: Harness;
@@ -214,7 +214,7 @@ describe('discomfort reports', () => {
 
   it('need a choice or a comment, and known choices', async () => {
     await h.post(path(), report({ optionIds: [] }), patient.token).expect(400);
-    await h.post(path(), report({ optionIds: ['other'] }), patient.token).expect(409);
+    await h.post(path(), report({ optionIds: ['not-a-choice'] }), patient.token).expect(409);
   });
 
   it('cannot be made or read by someone else, or point at another patient’s session', async () => {
@@ -260,9 +260,9 @@ describe('the privacy notice', () => {
   });
 });
 
-it('refuses to start with placeholder wording unless that is allowed', async () => {
+it('refuses to start with unreviewed wording unless that is allowed', async () => {
   await h.get('/wording').expect(401);
-  expect((await h.get('/wording', patient.token).expect(200)).body).toEqual(WORDING);
+  expect((await h.get('/wording', patient.token).expect(200)).body).toEqual(wordingSchema.parse(WORDING));
   expect(() => assertWordingAllowed(true)).not.toThrow();
-  if (WORDING.isPlaceholder) expect(() => assertWordingAllowed(false)).toThrow('placeholder');
+  if (!WORDING.isReviewed) expect(() => assertWordingAllowed(false)).toThrow('not been reviewed');
 });

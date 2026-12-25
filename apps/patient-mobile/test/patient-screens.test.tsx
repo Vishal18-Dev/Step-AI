@@ -1,9 +1,14 @@
 import { fireEvent, screen } from '@testing-library/react-native';
+import * as Linking from 'expo-linking';
 import * as SecureStore from 'expo-secure-store';
 import { base, KEY, onboarding, openApp, type Reply, serve, signedInReplies } from './support';
 import type * as Support from './support';
 
 jest.mock('expo-secure-store', () => jest.requireActual<typeof Support>('./support').fakeSecureStore());
+jest.mock('expo-linking', () => ({
+  ...jest.requireActual<typeof Linking>('expo-linking'),
+  openURL: jest.fn(async () => true),
+}));
 jest.mock('expo-video', () => ({ useVideoPlayer: jest.fn(), VideoView: () => null }));
 jest.mock('expo-crypto', () => ({ randomUUID: () => globalThis.crypto.randomUUID() }));
 
@@ -212,7 +217,7 @@ it('lets the patient record an earlier day late, and says which day it is', asyn
 });
 
 describe('reporting discomfort', () => {
-  it('shows the approved wording and sends the report again unchanged after a failure', async () => {
+  it('shows the clinic’s wording and sends the report again unchanged after a failure', async () => {
     let offline = true;
     const calls = serve({
       ...replies,
@@ -221,6 +226,9 @@ describe('reporting discomfort', () => {
     await openApp();
     await press('I feel discomfort');
     expect(await screen.findByText('Placeholder safety message')).toBeTruthy();
+    expect(screen.getByText(/has not been reviewed yet/)).toBeTruthy();
+    await press('Call 000');
+    expect(Linking.openURL).toHaveBeenCalledWith('tel:000');
     expect(screen.getByText(/Nobody is alerted right away/)).toBeTruthy();
     await fireEvent.press(screen.getByRole('checkbox', { name: 'Placeholder option' }));
     await press('Send to my clinician');

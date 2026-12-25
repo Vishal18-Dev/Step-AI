@@ -1,4 +1,5 @@
 import { randomUUID } from 'expo-crypto';
+import * as Linking from 'expo-linking';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
@@ -6,8 +7,9 @@ import { reportDiscomfort } from '@/api/patient-api';
 import { usePatientId, useSession } from '@/session/session';
 import { useSetup } from '@/session/setup';
 import { Body, Button, Card, Choice, ErrorMessage, Heading, Screen, TextField, Title } from '@/ui/components';
+import { WordingSections } from '@/ui/wording-sections';
 
-/** Shows the approved wording and passes on what the patient says. It gives no advice of its own. */
+/** Shows the clinic's wording and passes on what the patient says. It gives no advice of its own. */
 export default function DiscomfortScreen() {
   const { t } = useTranslation();
   const router = useRouter();
@@ -18,11 +20,24 @@ export default function DiscomfortScreen() {
   const [chosen, setChosen] = useState<string[]>([]);
   const [comment, setComment] = useState('');
   const [status, setStatus] = useState<'editing' | 'working' | 'sent' | 'notSent'>('editing');
+  const [callFailed, setCallFailed] = useState(false);
   // Trying again repeats the same report. Changing it makes a new one, so the change is never lost.
   const [id, setId] = useState(() => randomUUID());
   if (!patientId || state.status !== 'ready') return null;
-  const { message, options } = state.wording.discomfort;
+  const { guidance, options, emergencyNumber } = state.wording.discomfort;
   const back = () => (router.canGoBack() ? router.back() : router.dismissTo('/'));
+
+  // The same for every answer. Deciding how serious something is belongs to people, not the app.
+  const help = (
+    <Card>
+      <Button
+        label={t('discomfort.call', { number: emergencyNumber })}
+        onPress={() => void Linking.openURL(`tel:${emergencyNumber}`).catch(() => setCallFailed(true))}
+      />
+      {callFailed && <ErrorMessage>{t('discomfort.callFailed', { number: emergencyNumber })}</ErrorMessage>}
+      <WordingSections sections={guidance} isReviewed={state.wording.isReviewed} />
+    </Card>
+  );
 
   async function send(patient: string) {
     setStatus('working');
@@ -42,7 +57,7 @@ export default function DiscomfortScreen() {
     return (
       <Screen>
         <Title>{t('discomfort.sentTitle')}</Title>
-        <Body>{message}</Body>
+        {help}
         <Body>{t('discomfort.notMonitored')}</Body>
         <Button label={t('common.back')} onPress={back} />
       </Screen>
@@ -52,9 +67,7 @@ export default function DiscomfortScreen() {
   return (
     <Screen>
       <Title>{t('discomfort.title')}</Title>
-      <Card>
-        <Body>{message}</Body>
-      </Card>
+      {help}
       <Heading>{t('discomfort.what')}</Heading>
       {options.map((option) => (
         <Choice

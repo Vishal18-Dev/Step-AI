@@ -3,6 +3,7 @@ import { useTranslation } from 'react-i18next';
 import { useSession } from '@/session/session';
 import { useSetup } from '@/session/setup';
 import { Body, Button, Card, Choice, ErrorMessage, Heading, Screen, Title } from '@/ui/components';
+import { WordingSections } from '@/ui/wording-sections';
 
 /** The first thing a new patient sees. Shown again if the privacy notice changes. */
 export default function WelcomeScreen() {
@@ -39,7 +40,7 @@ export default function WelcomeScreen() {
       </Card>
       <Card>
         <Heading>{t('welcome.privacy')}</Heading>
-        <Body>{wording.privacy.text}</Body>
+        <WordingSections sections={wording.privacy.sections} isReviewed={wording.isReviewed} />
       </Card>
       <Choice
         kind="checkbox"
