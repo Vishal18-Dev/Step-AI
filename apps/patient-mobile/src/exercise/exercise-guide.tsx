@@ -28,11 +28,17 @@ export function ExerciseGuide({ exercise }: { exercise: PrescribedExercise }) {
 }
 
 function Media({ media }: { media: ExerciseMedia }) {
+  const { t } = useTranslation();
+  const [failedUrl, setFailedUrl] = useState<string | null>(null);
+  if (media.kind === 'image' && failedUrl === media.url) {
+    return <Body>{t('exercise.pictureOffline', { description: media.description })}</Body>;
+  }
   if (media.kind === 'image') {
     return (
       <Image
         source={{ uri: media.url }}
         accessible
+        onError={() => setFailedUrl(media.url)}
         accessibilityLabel={media.description}
         resizeMode="contain"
         style={styles.media}

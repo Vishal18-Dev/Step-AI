@@ -17,12 +17,12 @@ export default function ProgramScreen() {
 /** The current program, to read only. Only a clinician can change it. */
 function MyProgram({ patientId }: { patientId: string }) {
   const { t } = useTranslation();
-  const { data, error, reload } = useLoaded(useCallback(() => fetchProgram(patientId), [patientId]));
+  const { data, savedAt, error, reload } = useLoaded(useCallback(() => fetchProgram(patientId), [patientId]));
   return (
     <Screen>
       <Title>{t('tabs.program')}</Title>
       {!data && !error && <Loading />}
-      <LoadProblem error={error} retry={() => void reload()} />
+      <LoadProblem error={error} savedAt={savedAt} retry={() => void reload()} />
       {data && !data.program && <Body>{t('home.noProgramBody')}</Body>}
       {data?.program && <Details program={data.program} />}
     </Screen>

@@ -212,8 +212,8 @@ it('lets the patient record an earlier day late, and says which day it is', asyn
   await press('Record Test session for Tuesday 6 January');
   expect(await screen.findByText(/This was planned for Tuesday 6 January/)).toBeTruthy();
   await press('Start session');
-  await screen.findByText(/That was not saved/);
-  expect(calls.at(-1)?.body.scheduledOn).toBe('2026-01-06');
+  expect(await screen.findByText('Exercise 1 of 1')).toBeTruthy();
+  expect(calls.find(({ path }) => path.endsWith('/sessions'))?.body.scheduledOn).toBe('2026-01-06');
 });
 
 describe('reporting discomfort', () => {
@@ -232,10 +232,12 @@ describe('reporting discomfort', () => {
     expect(screen.getByText(/Nobody is alerted right away/)).toBeTruthy();
     await fireEvent.press(screen.getByRole('checkbox', { name: 'Placeholder option' }));
     await press('Send to my clinician');
-    expect(await screen.findByText(/That was not sent/)).toBeTruthy();
+    expect(await screen.findByText('Not sent yet')).toBeTruthy();
+    expect(screen.getByText(/your clinician cannot see it yet/)).toBeTruthy();
+    expect(screen.getByRole('button', { name: 'Call 000' })).toBeTruthy();
 
     offline = false;
-    await press('Send to my clinician');
+    await press('Send now');
     expect(await screen.findByText('Sent to your clinician')).toBeTruthy();
     const sent = calls.filter(({ path }) => path.endsWith('/discomfort-reports'));
     expect(sent).toHaveLength(2);

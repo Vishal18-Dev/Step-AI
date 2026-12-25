@@ -14,6 +14,23 @@ export const weekdayName = (weekday: number) =>
   format({ weekday: 'long' }, new Date(Date.UTC(2024, 0, weekday)));
 export const addDays = (day: string, days: number) =>
   new Date(parse(day).getTime() + days * DAY_MS).toISOString().slice(0, 10);
+/** The calendar day it is now in a time zone, such as 2026-01-05. */
+export function dayIn(timeZone: string, now = new Date()): string {
+  const parts = new Intl.DateTimeFormat('en-GB', {
+    timeZone,
+    year: 'numeric',
+    month: '2-digit',
+    day: '2-digit',
+  }).formatToParts(now);
+  return ['year', 'month', 'day'].map((type) => parts.find((part) => part.type === type)?.value).join('-');
+}
+export const timeAndDayOf = (moment: string) =>
+  new Intl.DateTimeFormat('en-GB', {
+    day: 'numeric',
+    month: 'long',
+    hour: 'numeric',
+    minute: '2-digit',
+  }).format(new Date(moment));
 /** The day a moment fell on, on this phone. */
 export const dayOf = (moment: string) =>
   new Intl.DateTimeFormat('en-GB', { day: 'numeric', month: 'long' }).format(new Date(moment));

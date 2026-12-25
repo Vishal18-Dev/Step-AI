@@ -20,6 +20,7 @@ export type PrescribedExercise = components['schemas']['PrescribedExercise'];
 export type PerformedSession = components['schemas']['PerformedSession'];
 export type Today = components['schemas']['Today'];
 export type TodaySession = components['schemas']['TodaySession'];
+export type Upcoming = components['schemas']['Upcoming'];
 export type ExerciseResult = NonNullable<components['schemas']['PerformedExercise']['result']>;
 export type PrescribedSession = components['schemas']['PrescribedSession'];
 export type ExerciseMedia = components['schemas']['ExerciseMedia'];

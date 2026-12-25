@@ -63,6 +63,8 @@ export const todaySchema = z
   })
   .meta({ id: 'Today' });
 
+export const upcomingSchema = z.object({ days: z.array(todaySchema) }).meta({ id: 'Upcoming' });
+
 const clientId = z.uuid().meta({ description: 'Created by the client. Repeating it has no second effect.' });
 
 export const startSessionSchema = z
@@ -165,6 +167,7 @@ export type PerformedSession = z.infer<typeof performedSessionSchema>;
 export type PerformedSessionPage = z.infer<typeof performedSessionPageSchema>;
 export type Progress = z.infer<typeof progressSchema>;
 export type Today = z.infer<typeof todaySchema>;
+export type Upcoming = z.infer<typeof upcomingSchema>;
 export type StartSession = z.infer<typeof startSessionSchema>;
 export type RecordExercise = z.infer<typeof recordExerciseSchema>;
 export type SubmitSession = z.infer<typeof submitSessionSchema>;

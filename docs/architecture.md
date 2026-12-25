@@ -57,6 +57,19 @@ The privacy notice and everything the app says about discomfort live in `apps/ap
 - **A patient accepts the privacy notice before seeing any exercise.** The version and time are stored. A new version asks everyone again.
 - **A discomfort report is passed on, never judged.** The app shows the approved wording, stores the words the patient chose, and gives no advice of its own. The same text and emergency number are shown whatever they choose. It says that nobody is alerted right away, because clinicians see reports only when they use the website. Marking a report as reviewed stores who did it first, and when.
 
+## Without a connection
+
+The patient app works the same with and without a connection.
+
+- **Everything a patient records is stored on the phone first, then sent.** Changes go out one at a time, in order, until the server confirms each one. The app tries again every 30 seconds while it is open, and whenever it is opened. It does not send anything while it is closed.
+- **Sending twice counts once.** Each change has an id made on the phone. It also carries the time the patient did it, and the server stores its own time of receipt beside that.
+- **The server's record wins a conflict, and nothing is overwritten.** If a session was already started on another phone, the answers from this one are not added. The app names what was left out and keeps saying so until the patient has read it. A discomfort report is still sent, without the session.
+- **The patient can always tell the difference** between saved on this phone, sent, and not accepted. A discomfort report that is still waiting says that the clinician cannot see it.
+- **The phone keeps** the next 14 days, the program, the last weeks viewed, and the privacy and safety wording. Photos and videos need a connection.
+- **The copies are encrypted** (SQLCipher), with a key in the phone's keychain or keystore. Signing out deletes them. Changes that were not sent yet stay, and only the same patient's next sign-in sends them.
+
+Encryption needs a development build. In Expo Go and in a browser, nothing is kept after the app closes.
+
 ## Exercise library
 
 One library serves the clinic. It holds what patients read, never a patient's own dosage.

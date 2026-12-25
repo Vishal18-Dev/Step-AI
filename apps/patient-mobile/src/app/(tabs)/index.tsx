@@ -7,6 +7,8 @@ import { estimatedMinutes } from '@/exercise/duration';
 import { useLoaded } from '@/exercise/use-loaded';
 import { useToday } from '@/exercise/use-today';
 import { WeekSummary } from '@/exercise/week-summary';
+import { useOutbox } from '@/offline/outbox';
+import { OutboxNotice } from '@/offline/outbox-notice';
 import { usePatientId, useSession } from '@/session/session';
 import { Body, Button, Card, Heading, Screen, Title } from '@/ui/components';
 import { dayOf, longDay } from '@/ui/dates';
@@ -24,15 +26,21 @@ export default function HomeScreen() {
 function Home({ name, patientId }: { name: string; patientId: string }) {
   const { t } = useTranslation();
   const router = useRouter();
-  const { today, error, reload } = useToday(patientId);
+  const { today, savedAt, error, reload } = useToday(patientId);
+  const { sendNow } = useOutbox();
+  const retry = () => {
+    sendNow();
+    void reload();
+  };
   // The week is an extra here, and the Progress tab explains when it cannot be read.
   const { data: week } = useLoaded(useCallback(() => fetchProgress(patientId), [patientId]));
 
   return (
     <Screen>
       <Title>{t('home.greeting', { name })}</Title>
+      <OutboxNotice isBrief={savedAt !== undefined} />
       {!today && !error && <Loading />}
-      <LoadProblem error={error} retry={() => void reload()} />
+      <LoadProblem error={error} savedAt={savedAt} retry={retry} />
       {today && <DayPlan today={today} />}
       {today?.program && week && <WeekSummary title={t('week.thisWeek')} progress={week} />}
       {today && <Button quiet label={t('discomfort.report')} onPress={() => router.push('/discomfort')} />}

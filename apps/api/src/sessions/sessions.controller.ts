@@ -22,6 +22,8 @@ import {
   submitSessionSchema,
   type Today,
   todaySchema,
+  type Upcoming,
+  upcomingSchema,
 } from './session.schemas.js';
 import { SessionsService } from './sessions.service.js';
 
@@ -43,6 +45,18 @@ export class SessionsController {
     @Req() request: Request,
   ): Promise<Today> {
     return this.sessions.day(principal, patientId, undefined, requestIdOf(request));
+  }
+
+  /** The next two weeks, starting today, so that the app works without a connection. */
+  @Get('upcoming')
+  @AllowRoles('patient')
+  @ApiReturns(upcomingSchema)
+  upcoming(
+    @CurrentPrincipal() principal: Principal,
+    @Id('patientId') patientId: string,
+    @Req() request: Request,
+  ): Promise<Upcoming> {
+    return this.sessions.upcoming(principal, patientId, requestIdOf(request));
   }
 
   /** An earlier day, so that a session can still be recorded after it. */

@@ -18,7 +18,7 @@ export default function ExerciseScreen() {
 function Exercise({ patientId, exerciseId }: { patientId: string; exerciseId: string }) {
   const { t } = useTranslation();
   const router = useRouter();
-  const { data, error, reload } = useLoaded(useCallback(() => fetchProgram(patientId), [patientId]));
+  const { data, savedAt, error, reload } = useLoaded(useCallback(() => fetchProgram(patientId), [patientId]));
   const exercise = data?.program?.sessions
     .flatMap(({ exercises }) => exercises)
     .find(({ id }) => id === exerciseId);
@@ -26,7 +26,7 @@ function Exercise({ patientId, exerciseId }: { patientId: string; exerciseId: st
   return (
     <Screen>
       {!data && !error && <Loading />}
-      {!data && <LoadProblem error={error} retry={() => void reload()} />}
+      <LoadProblem error={error} savedAt={savedAt} retry={() => void reload()} />
       {data && !exercise && <Body>{t('exercise.gone')}</Body>}
       {exercise && (
         <>

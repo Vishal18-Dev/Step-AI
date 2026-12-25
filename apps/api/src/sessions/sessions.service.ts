@@ -3,12 +3,13 @@ import { PatientAccessService } from '../access/patient-access.service.js';
 import type { Principal } from '../access/principal.js';
 import { AuditService } from '../audit/audit.service.js';
 import { ApiError } from '../common/api-error.js';
-import { fromDateColumn, toDateColumn } from '../common/dates.js';
+import { addDays, fromDateColumn, toDateColumn } from '../common/dates.js';
 import { type PageQuery, pageArgs, toPage } from '../common/pagination.js';
 import { PrismaService } from '../database/prisma.service.js';
 import type { Prisma } from '../generated/prisma/client.js';
-import { ProgramsService } from '../programs/programs.service.js';
-import { isPlannedOn } from '../programs/schedule.js';
+import type { PrescribedSession } from '../programs/program.schemas.js';
+import { type PrescribedSessionRow, ProgramsService } from '../programs/programs.service.js';
+import { isPlannedOn, programWeek } from '../programs/schedule.js';
 import { DayPlans } from './day-plans.js';
 import { performed, type SessionRow, toPerformed } from './performed-session.js';
 import { statusFromResults } from './session-status.js';
@@ -19,7 +20,11 @@ import type {
   StartSession,
   SubmitSession,
   Today,
+  Upcoming,
 } from './session.schemas.js';
+
+/** How long the patient app can show each day's plan without a connection. */
+const UPCOMING_DAYS = 14;
 
 @Injectable()
 export class SessionsService {
@@ -40,25 +45,49 @@ export class SessionsService {
   ): Promise<Today> {
     await this.access.assertCanAccess(principal, patientId, requestId);
     const date = day ?? (await this.plans.today(patientId));
-    const program = await this.programs.findCurrent(patientId);
-    const slots = (await this.plans.forDays(patientId, [date])).get(date) ?? [];
-    return {
-      date,
-      program: program && {
-        name: program.name,
-        week: program.currentWeek,
-        weeks: program.weeks,
-        versionNumber: program.versionNumber,
-        publishedAt: program.publishedAt,
-      },
-      sessions: await Promise.all(
-        slots.map(async ({ prescribed, occurrence, session }) => ({
-          prescribed: await this.programs.toPrescribedSession(prescribed),
-          occurrence,
-          performed: session && toPerformed(session),
-        })),
-      ),
+    const [found] = await this.readDays(patientId, [date]);
+    return found!;
+  }
+
+  /** Today and the days after it, for a phone to keep while it has no connection. */
+  async upcoming(principal: Principal, patientId: string, requestId?: string): Promise<Upcoming> {
+    await this.access.assertCanAccess(principal, patientId, requestId);
+    const today = await this.plans.today(patientId);
+    const dates = Array.from({ length: UPCOMING_DAYS }, (_, index) => addDays(today, index));
+    return { days: await this.readDays(patientId, dates) };
+  }
+
+  private async readDays(patientId: string, dates: string[]): Promise<Today[]> {
+    const [program, slots] = await Promise.all([
+      this.programs.findCurrent(patientId),
+      this.plans.forDays(patientId, dates),
+    ]);
+    // Most sessions repeat, and each exercise's media link is signed separately.
+    const converted = new Map<string, Promise<PrescribedSession>>();
+    const toPrescribed = (row: PrescribedSessionRow) => {
+      const session = converted.get(row.id) ?? this.programs.toPrescribedSession(row);
+      converted.set(row.id, session);
+      return session;
     };
+    return Promise.all(
+      dates.map(async (date) => ({
+        date,
+        program: program && {
+          name: program.name,
+          week: programWeek(program, date),
+          weeks: program.weeks,
+          versionNumber: program.versionNumber,
+          publishedAt: program.publishedAt,
+        },
+        sessions: await Promise.all(
+          (slots.get(date) ?? []).map(async ({ prescribed, occurrence, session }) => ({
+            prescribed: await toPrescribed(prescribed),
+            occurrence,
+            performed: session && toPerformed(session),
+          })),
+        ),
+      })),
+    );
   }
 
   async list(

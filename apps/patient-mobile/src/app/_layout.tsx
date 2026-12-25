@@ -2,6 +2,7 @@ import '@/i18n';
 import { Stack } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
 import type { ApiFailure } from '@/api/client';
+import { OutboxProvider } from '@/offline/outbox';
 import { SessionProvider, usePatientId, useSession } from '@/session/session';
 import { SetupProvider, useSetup } from '@/session/setup';
 import { Screen } from '@/ui/components';
@@ -24,9 +25,11 @@ function Navigator() {
   if (state.status === 'unreachable') return <Unavailable error="unreachable" retry={retry} />;
   if (patientId) {
     return (
-      <SetupProvider key={patientId} patientId={patientId}>
-        <SignedIn />
-      </SetupProvider>
+      <OutboxProvider key={patientId} patientId={patientId}>
+        <SetupProvider patientId={patientId}>
+          <SignedIn />
+        </SetupProvider>
+      </OutboxProvider>
     );
   }
   return <Screens show="signed-out" />;
