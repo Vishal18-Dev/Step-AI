@@ -21,6 +21,8 @@ const envSchema = z.object({
   CORS_ORIGINS: originList,
   /** Placeholder exercises and wording have had no clinical review. Never turn this on for real patients. */
   ALLOW_PLACEHOLDER_CONTENT: z.stringbool().default(false),
+  /** Who patients contact about their information. Private: never write a real one in the repository. */
+  PRIVACY_CONTACT: z.string().trim().max(200).default(''),
   /** S3-compatible storage for exercise photos and videos. The bucket must be private. */
   MEDIA_ENDPOINT: z.url(),
   MEDIA_REGION: z.string().min(1).default('us-east-1'),

@@ -40,13 +40,15 @@ interface Section {
 
 const PRIVACY_SOURCES = [SOURCES.privacyAct, SOURCES.privacyRules];
 
+/** Replaced by the PRIVACY_CONTACT setting, because the repository is public. */
+const CONTACT = '[name and phone number of the contact person]';
+
 export const WORDING: Wording = {
   isReviewed: false,
   privacy: {
     /** Stored with each patient's acceptance. A new version asks every patient again. */
     version: 'draft-2026-12-25-2',
     sources: PRIVACY_SOURCES,
-    // Square brackets mark what only the clinic can supply.
     sections: [
       {
         heading: 'Who is responsible',
@@ -70,7 +72,7 @@ export const WORDING: Wording = {
       },
       {
         heading: 'Your choices',
-        text: 'You can ask for a copy of your information, ask us to correct or delete it, or take back your agreement at any time. If you take it back, you can no longer use the app. To do any of this, contact [name, phone and email of the contact person].',
+        text: `You can ask for a copy of your information, ask us to correct or delete it, or take back your agreement at any time. If you take it back, you can no longer use the app. To do any of this, contact ${CONTACT}.`,
         sources: PRIVACY_SOURCES,
       },
       {
@@ -149,7 +151,21 @@ export const wordingSchema = z
   })
   .meta({ id: 'Wording' });
 
-export function assertWordingAllowed(allowUnreviewed: boolean): void {
+/** What patients see. Parsing leaves out the sources, which are for reviewers. */
+export function wordingFor(privacyContact: string): z.infer<typeof wordingSchema> {
+  const wording = wordingSchema.parse(WORDING);
+  if (privacyContact) {
+    for (const section of wording.privacy.sections) {
+      section.text = section.text.replace(CONTACT, () => privacyContact);
+    }
+  }
+  return wording;
+}
+
+export function assertWordingAllowed(allowUnreviewed: boolean, privacyContact: string): void {
+  if (!privacyContact && !allowUnreviewed) {
+    throw new Error('PRIVACY_CONTACT is not set, so the privacy notice names nobody to contact.');
+  }
   if (!WORDING.isReviewed && !allowUnreviewed) {
     throw new Error(
       'The privacy and safety wording has not been reviewed. See src/wording/wording.ts before a real release.',
