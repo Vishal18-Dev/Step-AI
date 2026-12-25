@@ -1,5 +1,6 @@
 import type { PerformedSession, Today, Upcoming } from '@step-ai/contracts';
 import type { ApiResult } from '@/api/client';
+import { addDays, dayIn } from '@/ui/dates';
 import { store } from './store';
 
 const PREFIX = 'cache:';
@@ -49,6 +50,20 @@ export async function withDayCopy(
 export async function keepUpcoming(patientId: string, { days }: Upcoming): Promise<void> {
   await store.removeAll(PREFIX + dayKey(patientId, ''));
   for (const day of days) await write(dayKey(patientId, day.date), day);
+}
+
+/** The days from today on that the phone has a copy of, in order. */
+export async function readUpcoming(
+  patientId: string,
+  timezone: string,
+): Promise<{ day: Today; savedAt: number }[]> {
+  const today = dayIn(timezone);
+  const found = [];
+  for (let index = 0; index < 14; index++) {
+    const copy = await read<Today>(dayKey(patientId, addDays(today, index)));
+    if (copy) found.push({ day: copy.data, savedAt: new Date(copy.savedAt).getTime() });
+  }
+  return found;
 }
 
 /** Puts a session that the server just confirmed into the copy of its day. */

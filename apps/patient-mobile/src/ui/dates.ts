@@ -30,7 +30,11 @@ export const timeAndDayOf = (moment: string) =>
     month: 'long',
     hour: 'numeric',
     minute: '2-digit',
+    hour12: true,
   }).format(new Date(moment));
+/** A time of day, from the minutes after midnight. */
+export const timeOf = (minutes: number) =>
+  format({ hour: 'numeric', minute: '2-digit', hour12: true }, new Date(minutes * 60_000));
 /** The day a moment fell on, on this phone. */
 export const dayOf = (moment: string) =>
   new Intl.DateTimeFormat('en-GB', { day: 'numeric', month: 'long' }).format(new Date(moment));

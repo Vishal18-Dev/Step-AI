@@ -100,6 +100,7 @@ export function Choice({ label, selected, kind, onPress }: ChoiceProps) {
   return (
     <Pressable
       accessibilityRole={kind}
+      accessibilityLabel={label}
       accessibilityState={{ checked: selected }}
       onPress={onPress}
       style={[styles.choice, selected && styles.choiceSelected]}
