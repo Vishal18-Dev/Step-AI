@@ -15,7 +15,7 @@ export function testEnv(database: string): Env {
     NODE_ENV: 'test',
     PORT: 0,
     LOG_LEVEL: 'silent',
-    DATABASE_URL: databaseUrl(database),
+    DATABASE_URL: databaseUrl(database, inject('apiRole')),
     BETTER_AUTH_SECRET: 'test-only-secret-with-enough-characters',
     WEB_ORIGIN: 'http://localhost:3000',
     CORS_ORIGINS: [],
@@ -37,7 +37,8 @@ export async function startHarness() {
   await runOnServer(`CREATE DATABASE "${database}" TEMPLATE "${inject('templateDatabase')}"`);
   const app: NestExpressApplication = await createApp(testEnv(database));
   await app.init();
-  const prisma = app.get(PrismaService);
+  // For fixtures and for looking behind the API. The app itself cannot do everything that this can.
+  const prisma = new PrismaService({ ...testEnv(database), DATABASE_URL: databaseUrl(database) });
   const people = await createSyntheticData(prisma, PASSWORD);
   const http = () => request(app.getHttpServer());
 
@@ -79,10 +80,23 @@ export async function startHarness() {
 
   const stop = async () => {
     await app.close();
+    await prisma.$disconnect();
     await runOnServer(`DROP DATABASE IF EXISTS "${database}" WITH (FORCE)`);
   };
 
-  return { app, prisma, people, http, get, post, passwordSignIn, signIn, signInWithTwoFactor, stop };
+  return {
+    app,
+    database,
+    prisma,
+    people,
+    http,
+    get,
+    post,
+    passwordSignIn,
+    signIn,
+    signInWithTwoFactor,
+    stop,
+  };
 }
 
 function tokenFrom(response: request.Response): string {

@@ -15,6 +15,7 @@
     "build": "pnpm -r build",
     "db:migrate": "pnpm --filter @step-ai/api db:migrate",
     "db:seed": "pnpm --filter @step-ai/api db:seed",
+    "accounts": "pnpm --filter @step-ai/api run accounts",
     "contracts:generate": "pnpm --filter @step-ai/api openapi:export && pnpm --filter @step-ai/contracts generate"
   },
   "devDependencies": {

@@ -90,14 +90,14 @@ it('has a timer that pauses, resumes, and never records anything', async () => {
   expect(await screen.findByText('About 1 minute')).toBeTruthy();
   await press('Open session');
   await press('Start session');
-  await press('Start Exercise timer');
+  await press('Start timer: Exercise timer');
   const wait = (ms: number) => act(async () => void jest.advanceTimersByTime(ms));
   await wait(10_000);
   expect(screen.getByText('0:20')).toBeTruthy();
-  await press('Pause Exercise timer');
+  await press('Pause timer: Exercise timer');
   await wait(10_000);
   expect(screen.getByText('0:20')).toBeTruthy();
-  await press('Resume Exercise timer');
+  await press('Resume timer: Exercise timer');
   await wait(25_000);
   expect(screen.getByText('0:00')).toBeTruthy();
   expect(screen.getByText(/Nothing is recorded until you choose/)).toBeTruthy();

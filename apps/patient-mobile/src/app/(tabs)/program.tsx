@@ -74,7 +74,6 @@ function Session({ session, weeks }: { session: PrescribedSession; weeks: number
           key={id}
           quiet
           label={`${index + 1}. ${name}`}
-          accessibilityLabel={t('program.openExercise', { number: index + 1, name })}
           onPress={() => router.push({ pathname: '/exercise/[exerciseId]', params: { exerciseId: id } })}
         />
       ))}

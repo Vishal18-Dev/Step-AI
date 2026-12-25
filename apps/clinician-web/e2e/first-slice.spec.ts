@@ -1,7 +1,7 @@
 import { randomUUID } from 'node:crypto';
 import { type APIRequestContext, expect, test } from '@playwright/test';
 import type { PerformedSession, Today } from '@step-ai/contracts';
-import { password, setUpAuthenticator, signIn } from './support';
+import { expectAccessible, password, setUpAuthenticator, signIn } from './support';
 
 /** Sends what the patient app sends. The app's own screens have their own tests. */
 async function exerciseOnThePhone(request: APIRequestContext, code: string) {
@@ -64,16 +64,28 @@ test('a clinician adds a patient, assigns a program and sees the session they di
   playwright,
   baseURL,
 }) => {
+  await page.goto('/sign-in');
+  await expectAccessible(page);
   await signIn(page, 'clinician.b@step-ai.example');
+  await page.getByRole('heading', { name: 'Set up your authenticator app' }).waitFor();
+  await expectAccessible(page);
   await setUpAuthenticator(page);
   await page.getByRole('link', { name: 'Add patient' }).click();
-  await page.getByLabel('Name', { exact: true }).fill('Test Patient New');
+  await page.getByLabel('Name', { exact: true }).fill('Wrong Name');
+  await expectAccessible(page);
   await page.getByRole('button', { name: 'Add patient' }).click();
+  await expect(page.getByRole('heading', { name: 'Wrong Name' })).toBeVisible();
+  await page.getByRole('link', { name: 'Correct name or timezone' }).click();
+  await expect(page.getByLabel('Timezone')).toHaveValue(/^Asia\/(Kolkata|Calcutta)$/);
+  await expectAccessible(page);
+  await page.getByLabel('Name', { exact: true }).fill('Test Patient New');
+  await page.getByRole('button', { name: 'Save changes' }).click();
   await expect(page.getByRole('heading', { name: 'Test Patient New' })).toBeVisible();
 
   await page.getByRole('button', { name: 'Create invitation code' }).click();
   const code = await page.getByLabel('Invitation code').innerText();
   expect(code).toMatch(/^\w{5}-\w{5}$/);
+  await expectAccessible(page);
 
   await page.getByRole('link', { name: 'Create program' }).click();
   await page.getByLabel('Program name').fill('Test program');
@@ -87,6 +99,7 @@ test('a clinician adds a patient, assigns a program and sees the session they di
   await expect(page.getByText('Test session, exercise 1: give repetitions or a duration.')).toBeVisible();
   // The form keeps what was typed when something is missing.
   await expect(page.getByLabel('Program name')).toHaveValue('Test program');
+  await expectAccessible(page);
   await page.getByLabel('Repetitions').fill('1');
   for (const day of await page.getByRole('checkbox').all()) await day.check();
 
@@ -97,6 +110,7 @@ test('a clinician adds a patient, assigns a program and sees the session they di
   await snack.getByLabel('Times a day').fill('3');
   await page.getByRole('button', { name: 'Review program' }).click();
   await expect(page.getByText('Exercise snack, 3 times a day')).toBeVisible();
+  await expectAccessible(page);
   await page.getByRole('button', { name: 'Publish and assign' }).click();
   await expect(page.getByText('Version 1')).toBeVisible();
   await expect(page.getByText('Nothing recorded yet.')).toBeVisible();
@@ -116,16 +130,19 @@ test('a clinician adds a patient, assigns a program and sees the session they di
   await expect(page.getByText('“A synthetic report”')).toBeVisible();
   await expect(page.getByRole('link', { name: /^Week of/ })).toBeVisible();
   await expect(page.getByRole('cell', { name: '1 of 1 completed' })).toBeVisible();
+  await expectAccessible(page);
   await page.getByRole('link', { name: 'All patients' }).click();
   const row = page.getByRole('row', { name: /Test Patient New/ });
   await expect(row).toContainText('1 of 1 completed');
   await expect(row).toContainText('1 to review');
+  await expectAccessible(page);
   await row.getByRole('link').click();
   await page.getByRole('button', { name: 'Mark as reviewed' }).click();
   await expect(page.getByText(/^Reviewed by Test Clinician B/)).toBeVisible();
   await page.getByRole('link', { name: /^Week of/ }).click();
   await expect(page.getByText('Test session: Completed')).toBeVisible();
   await expect(page.getByText('Test snack 1: Planned').first()).toBeVisible();
+  await expectAccessible(page);
   await page.getByRole('link', { name: 'Test Patient New' }).click();
   await expect(page.getByText('Account: Active')).toBeVisible();
 });

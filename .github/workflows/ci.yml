@@ -87,3 +87,46 @@ jobs:
           NODE_ENV=production pnpm --filter @step-ai/clinician-web start &
           curl --silent --fail --retry 30 --retry-delay 1 --retry-all-errors http://localhost:3000/api/v1/health
           pnpm --filter @step-ai/clinician-web test:e2e
+
+  # Starts the images the way docs/deployment.md says to, from an empty database.
+  images:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    services:
+      postgres:
+        image: postgres:17
+        env: { POSTGRES_USER: owner, POSTGRES_PASSWORD: owner, POSTGRES_DB: stepai }
+        ports: ['5432:5432']
+        options: >-
+          --health-cmd "pg_isready -U owner" --health-interval 5s --health-timeout 5s --health-retries 10
+    env:
+      OWNER_DATABASE_URL: postgresql://owner:owner@localhost:5432/stepai
+    steps:
+      - uses: actions/checkout@v4
+      - run: docker build --target api -t step-ai-api .
+      - run: docker build --target website -t step-ai-website .
+      - name: Create the tables and the API's own role
+        run: |
+          docker run --rm --network host -e DATABASE_URL="$OWNER_DATABASE_URL" step-ai-api npx prisma migrate deploy
+          psql "$OWNER_DATABASE_URL" -c "CREATE ROLE stepai_api LOGIN PASSWORD 'ci-only'"
+          psql "$OWNER_DATABASE_URL" -v ON_ERROR_STOP=1 -v role=stepai_api -f apps/api/prisma/runtime-role.sql
+      - name: Start both, add a clinician and stop
+        run: |
+          cat > api.env <<EOF
+          DATABASE_URL=postgresql://stepai_api:ci-only@localhost:5432/stepai
+          BETTER_AUTH_SECRET=$(openssl rand -hex 32)
+          WEB_ORIGIN=http://localhost:3000
+          MEDIA_ENDPOINT=http://localhost:7070
+          MEDIA_BUCKET=exercise-media
+          MEDIA_ACCESS_KEY=unused
+          MEDIA_SECRET_KEY=unused
+          ALLOW_PLACEHOLDER_CONTENT=true
+          EOF
+          docker run -d --init --name api --network host --env-file api.env step-ai-api
+          docker run -d --init --name website --network host -e API_URL=http://localhost:4000 step-ai-website
+          curl --silent --fail --retry 30 --retry-delay 1 --retry-all-errors http://localhost:3000/api/v1/health
+          curl --silent --fail --output /dev/null http://localhost:3000/sign-in
+          docker exec api node dist/accounts/main.js add-clinician --email lead@step-ai.example --name "Test Lead" --approver > /dev/null
+          docker stop --timeout 20 api website
+      - if: failure()
+        run: docker logs api; docker logs website

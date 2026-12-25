@@ -1,6 +1,6 @@
 import { type BrowserContextOptions, expect, test } from '@playwright/test';
 import { generateSync } from 'otplib';
-import { setUpAuthenticator, signIn } from './support';
+import { expectAccessible, setUpAuthenticator, signIn } from './support';
 
 // Sign-in attempts are limited by address, and the tests in the other files run at the same time.
 test.use({ extraHTTPHeaders: { 'x-forwarded-for': '192.0.2.1' } });
@@ -29,7 +29,7 @@ test('a clinician sets up an authenticator app and sees only their own patients'
 });
 
 test('a clinical lead adds an exercise with a photo, approves it and changes it', async ({ browser }) => {
-  const page = await browser.newPage({ storageState: clinicianA });
+  const page = await (await browser.newContext({ storageState: clinicianA })).newPage();
   await page.goto('/exercises');
   await page.getByRole('link', { name: 'Add exercise' }).click();
   await page.getByLabel('Name').fill('Test exercise');
@@ -41,6 +41,7 @@ test('a clinical lead adds an exercise with a photo, approves it and changes it'
   await chooser.setInputFiles({ name: 'x.png', mimeType: 'image/png', buffer: SMALL_PNG });
   await expect(page.getByRole('img', { name: 'Preview' })).toBeVisible();
   await page.getByLabel('Describe what it shows').fill('A test image');
+  await expectAccessible(page);
   await page.getByRole('button', { name: 'Save draft' }).click();
 
   await expect(page.getByRole('heading', { name: 'Draft' })).toBeVisible();
@@ -50,6 +51,7 @@ test('a clinical lead adds an exercise with a photo, approves it and changes it'
   const photo = page.getByRole('img', { name: 'A test image' });
   await expect.poll(() => photo.evaluate((image: HTMLImageElement) => image.naturalWidth)).toBe(1);
 
+  await expectAccessible(page);
   await page.getByRole('link', { name: 'Change exercise' }).click();
   await page.getByLabel('Instructions for the patient').fill('Better instructions');
   await page.getByRole('button', { name: 'Save draft' }).click();
@@ -58,11 +60,12 @@ test('a clinical lead adds an exercise with a photo, approves it and changes it'
 
   await page.getByRole('link', { name: 'Exercises' }).click();
   await expect(page.getByRole('cell', { name: 'Approved, with a draft change' })).toBeVisible();
+  await expectAccessible(page);
   await page.close();
 });
 
 test('a clinician builds, publishes, revises and copies a twelve-week program', async ({ browser }) => {
-  const page = await browser.newPage({ storageState: clinicianA });
+  const page = await (await browser.newContext({ storageState: clinicianA })).newPage();
   await page.goto('/patients?search=patient+a');
   await page.getByRole('link', { name: 'Test Patient A' }).click();
   await page.getByRole('link', { name: 'Create program' }).click();
@@ -113,6 +116,7 @@ test('a clinician builds, publishes, revises and copies a twelve-week program', 
   await page.getByRole('link', { name: 'Version 1: Twelve weeks' }).click();
   await expect(page.getByRole('heading', { name: 'Program version 1' })).toBeVisible();
   await expect(page.getByText('3 sets')).toHaveCount(0);
+  await expectAccessible(page);
 
   await page.goto('/patients?search=not+activated');
   await page.getByRole('link', { name: 'Test Patient C' }).click();
@@ -129,6 +133,7 @@ test('a clinician builds, publishes, revises and copies a twelve-week program', 
 test('a patient is sent to the phone app instead', async ({ page }) => {
   await signIn(page, 'patient.a@step-ai.example');
   await expect(page.getByRole('heading', { name: 'This website is for clinicians' })).toBeVisible();
+  await expectAccessible(page);
 });
 
 const SMALL_PNG = Buffer.from(

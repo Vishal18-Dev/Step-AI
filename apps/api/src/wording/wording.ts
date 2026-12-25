@@ -44,13 +44,13 @@ export const WORDING: Wording = {
   isReviewed: false,
   privacy: {
     /** Stored with each patient's acceptance. A new version asks every patient again. */
-    version: 'draft-2026-12-25',
+    version: 'draft-2026-12-25-2',
     sources: PRIVACY_SOURCES,
-    // Square brackets mark facts that only the clinic can supply.
+    // Square brackets mark what only the clinic can supply.
     sections: [
       {
         heading: 'Who is responsible',
-        text: '[Clinic name] is responsible for your information in Step AI.',
+        text: 'KMC Clinic is responsible for your information in Step AI.',
         sources: PRIVACY_SOURCES,
       },
       {

@@ -2,15 +2,17 @@
 
 Helps people with Type 2 Diabetes follow the exercise program their physiotherapist prescribes, and helps clinicians see how it is going.
 
-> **Not ready for real patients.** Use synthetic data only. Exercise content, safety wording and privacy arrangements all need review by qualified people first.
+> **Not ready for real patients.** Use synthetic data only. Exercise content, safety wording and privacy arrangements all need review by qualified people first. See [docs/release.md](docs/release.md).
 
-| Folder                 | What it is                                   |
-| ---------------------- | -------------------------------------------- |
-| `apps/api`             | The API: NestJS, PostgreSQL and Prisma       |
-| `apps/clinician-web`   | The clinician website: Next.js               |
-| `apps/patient-mobile`  | The patient app for Android and iOS: Expo    |
-| `packages/contracts`   | API types and client, generated from the API |
-| `docs/architecture.md` | How it fits together, and the rules to keep  |
+| Folder                 | What it is                                     |
+| ---------------------- | ---------------------------------------------- |
+| `apps/api`             | The API: NestJS, PostgreSQL and Prisma         |
+| `apps/clinician-web`   | The clinician website: Next.js                 |
+| `apps/patient-mobile`  | The patient app for Android and iOS: Expo      |
+| `packages/contracts`   | API types and client, generated from the API   |
+| `docs/architecture.md` | How it fits together, and the rules to keep    |
+| `docs/release.md`      | What is checked, what is missing, known limits |
+| `docs/deployment.md`   | How to run it on servers                       |
 
 ## Set up
 
@@ -64,7 +66,13 @@ The website test runs against a freshly seeded database, with the API and websit
 SEED_PASSWORD=<password from db:seed> pnpm --filter @step-ai/clinician-web test:e2e
 ```
 
+The website test also checks accessibility rules and small screens on each page.
+
+## Manage accounts
+
+`pnpm accounts` lists commands to add or turn off staff, choose who approves exercises, reset a lost sign-in, and export a patient's data. Build the API first with `pnpm --filter @step-ai/api build`.
+
 ## Change the database or API
 
-- **Database:** edit `apps/api/prisma/schema.prisma`, then run `pnpm --filter @step-ai/api db:migrate:dev --name <what-changed>`.
+- **Database:** edit `apps/api/prisma/schema.prisma`, then run `pnpm --filter @step-ai/api db:migrate:dev --name <what-changed>`. If the API must delete from a table, also allow it in `prisma/runtime-role.sql`.
 - **API:** run `pnpm contracts:generate` after changing a route and commit the result. CI fails if it is out of date.

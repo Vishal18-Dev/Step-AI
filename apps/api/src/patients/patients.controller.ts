@@ -59,6 +59,21 @@ export class PatientsController {
     return this.patients.create(requireClinician(principal), body, requestIdOf(request));
   }
 
+  /** Corrects a wrong name or timezone. Days already recorded keep their dates. */
+  @Post(':patientId/details')
+  @HttpCode(200)
+  @AllowRoles('clinician')
+  @ApiParam({ name: 'patientId', schema: { type: 'string', format: 'uuid' } })
+  @ApiReturns(patientSchema)
+  correct(
+    @CurrentPrincipal() principal: Principal,
+    @Param('patientId', new ZodPipe(z.uuid())) patientId: string,
+    @ZodBody(newPatientSchema) body: NewPatient,
+    @Req() request: Request,
+  ): Promise<Patient> {
+    return this.patients.correct(principal, patientId, body, requestIdOf(request));
+  }
+
   @Get(':patientId')
   @AllowRoles('clinician', 'patient')
   @ApiParam({ name: 'patientId', schema: { type: 'string', format: 'uuid' } })

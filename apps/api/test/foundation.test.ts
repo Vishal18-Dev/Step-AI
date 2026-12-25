@@ -5,6 +5,7 @@ import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { AccessPolicyCheck } from '../src/access/access-policy.check.js';
 import { loadEnv } from '../src/config/env.js';
 import { SYNTHETIC } from '../src/seed/synthetic-data.js';
+import { PrismaService } from '../src/database/prisma.service.js';
 import { type Harness, startHarness } from './support/harness.js';
 
 let h: Harness;
@@ -42,6 +43,24 @@ describe('database rules', () => {
     ).rejects.toThrow('append-only');
     await expect(h.prisma.auditLog.delete({ where: { id: entry.id } })).rejects.toThrow('append-only');
     await expect(h.prisma.$executeRaw`TRUNCATE audit_logs`).rejects.toThrow('append-only');
+  });
+
+  it('hold even if the API is taken over, because its role cannot switch them off', async () => {
+    const api = h.app.get(PrismaService);
+    await expect(api.auditLog.create({ data: { action: 'test' } })).resolves.toBeTruthy();
+    for (const attempt of [
+      'ALTER TABLE audit_logs DISABLE TRIGGER ALL',
+      'UPDATE audit_logs SET action = action',
+      'DELETE FROM audit_logs',
+      'TRUNCATE exercise_records CASCADE',
+      'DELETE FROM patient_profiles',
+      'DROP TABLE discomfort_reports',
+      'SELECT * FROM _prisma_migrations',
+    ]) {
+      await expect(api.$executeRawUnsafe(attempt), attempt).rejects.toThrow(
+        /permission denied|must be owner/,
+      );
+    }
   });
 
   it('allow only one open assignment per patient and clinician', async () => {
