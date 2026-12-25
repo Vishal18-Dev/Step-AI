@@ -5,7 +5,11 @@
 #
 # docs/deployment.md says how to run them. The images hold no settings or secrets.
 
-FROM node:24-slim AS build
+# The database migrations need OpenSSL. The build needs it too, to pick the engine that matches it.
+FROM node:24-slim AS with-openssl
+RUN apt-get update && apt-get install -y --no-install-recommends openssl && rm -rf /var/lib/apt/lists/*
+
+FROM with-openssl AS build
 WORKDIR /repo
 ENV NEXT_TELEMETRY_DISABLED=1 COREPACK_ENABLE_DOWNLOAD_PROMPT=0
 RUN corepack enable
@@ -15,9 +19,7 @@ RUN pnpm --filter @step-ai/api build \
   && pnpm --filter @step-ai/api deploy --prod --legacy /out/api
 RUN NEXT_OUTPUT=standalone pnpm --filter @step-ai/clinician-web build
 
-FROM node:24-slim AS api
-# The database migrations need OpenSSL.
-RUN apt-get update && apt-get install -y --no-install-recommends openssl && rm -rf /var/lib/apt/lists/*
+FROM with-openssl AS api
 WORKDIR /app
 ENV NODE_ENV=production PORT=4000
 COPY --from=build /out/api/package.json /out/api/prisma.config.ts ./
