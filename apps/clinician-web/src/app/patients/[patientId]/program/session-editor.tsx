@@ -54,6 +54,29 @@ export function SessionEditor({ number, session, weeks, choices, onChange, onCop
             onChange={(event) => onChange({ name: event.target.value })}
           />
         </label>
+        <label>
+          {t('kind')}
+          <select
+            value={session.kind}
+            onChange={(event) => onChange({ kind: event.target.value as SessionDraft['kind'] })}
+          >
+            <option value="session">{t('kinds.session')}</option>
+            <option value="snack">{t('kinds.snack')}</option>
+          </select>
+        </label>
+        {session.kind === 'snack' && (
+          <label>
+            {t('timesPerDay')}
+            <input
+              type="number"
+              required
+              min={1}
+              max={12}
+              value={session.timesPerDay}
+              onChange={(event) => onChange({ timesPerDay: event.target.value })}
+            />
+          </label>
+        )}
         {(['fromWeek', 'toWeek'] as const).map((field) => (
           <label key={field}>
             {t(field)}

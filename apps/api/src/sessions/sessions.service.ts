@@ -7,12 +7,18 @@ import { dayInTimezone, fromDateColumn, toDateColumn } from '../common/dates.js'
 import { type PageQuery, pageArgs, toPage } from '../common/pagination.js';
 import { PrismaService } from '../database/prisma.service.js';
 import type { Prisma } from '../generated/prisma/client.js';
-import { ProgramsService, sessionsWithExercises, toPrescribedSession } from '../programs/programs.service.js';
-import { isPlannedOn, programWeek } from '../programs/schedule.js';
+import {
+  type AssignmentRow,
+  type PrescribedSessionRow,
+  ProgramsService,
+  sessionsWithExercises,
+} from '../programs/programs.service.js';
+import { isPlannedOn, weekDays } from '../programs/schedule.js';
 import { statusFromResults } from './session-status.js';
 import type {
   PerformedSession,
   PerformedSessionPage,
+  Progress,
   RecordExercise,
   StartSession,
   SubmitSession,
@@ -32,40 +38,96 @@ export class SessionsService {
     await this.access.assertCanAccess(principal, patientId, requestId);
     const date = await this.todayFor(patientId);
     const program = await this.programs.findCurrent(patientId);
-    const started = await this.prisma.exerciseSession.findMany({
-      where: { patientId, scheduledOn: toDateColumn(date) },
-      include: performed,
-      orderBy: { startReceivedAt: 'asc' },
-    });
-
-    // If the program changed after the patient began today, they finish what they started and the new
-    // version begins the next day. Otherwise they could be asked to exercise twice.
-    const beganEarlierVersion = started.some(
-      (session) => session.prescribedSession.programVersionId !== program?.versionId,
-    );
-    const planned =
-      program && !beganEarlierVersion
-        ? program.sessions.filter((session) => isPlannedOn(program, session, date))
-        : [];
-    const notStarted = planned.filter(
-      (session) => !started.some((row) => row.prescribedSessionId === session.id),
-    );
-
+    const slots = (await this.plan(patientId, [date])).get(date) ?? [];
     return {
       date,
       program: program && {
         name: program.name,
-        week: programWeek(program, date),
+        week: program.currentWeek,
         weeks: program.weeks,
+        versionNumber: program.versionNumber,
+        publishedAt: program.publishedAt,
       },
-      sessions: [
-        ...started.map((row) => ({
-          prescribed: toPrescribedSession(row.prescribedSession),
-          performed: toPerformed(row),
+      sessions: await Promise.all(
+        slots.map(async ({ prescribed, occurrence, session }) => ({
+          prescribed: await this.programs.toPrescribedSession(prescribed),
+          occurrence,
+          performed: session && toPerformed(session),
         })),
-        ...notStarted.map((prescribed) => ({ prescribed, performed: null })),
-      ],
+      ),
     };
+  }
+
+  /** What was planned and what was reported, for the Monday to Sunday week that contains a day. */
+  async progress(
+    principal: Principal,
+    patientId: string,
+    weekOf: string | undefined,
+    requestId?: string,
+  ): Promise<Progress> {
+    await this.access.assertCanAccess(principal, patientId, requestId);
+    const today = await this.todayFor(patientId);
+    const days = weekDays(weekOf ?? today);
+    const plan = await this.plan(patientId, days);
+    await this.record('progress.viewed', principal, patientId, requestId);
+    return {
+      today,
+      days: days.map((date) => ({
+        date,
+        items: (plan.get(date) ?? []).map(({ prescribed, occurrence, session }) => ({
+          name: prescribed.name,
+          kind: prescribed.kind,
+          occurrence,
+          status: session?.status ?? null,
+        })),
+      })),
+    };
+  }
+
+  /**
+   * What each day holds: everything that was started, then what the program planned and nobody started.
+   * A day follows the version that was assigned at its end, unless the patient had already started
+   * an earlier one that day. Then they finish that one and the newer version begins the day after.
+   * Otherwise they could be asked to exercise twice.
+   */
+  private async plan(patientId: string, days: string[]): Promise<Map<string, Slot[]>> {
+    const [assignments, started] = await Promise.all([
+      this.programs.findAssignments(patientId),
+      this.prisma.exerciseSession.findMany({
+        where: { patientId, scheduledOn: { in: days.map(toDateColumn) } },
+        include: performed,
+        orderBy: { startReceivedAt: 'asc' },
+      }),
+    ]);
+
+    return new Map(
+      days.map((day): [string, Slot[]] => {
+        const sessions = started.filter((session) => fromDateColumn(session.scheduledOn) === day);
+        const startedVersion = sessions[0]?.prescribedSession.programVersionId;
+        const assignment = assignments.find(
+          ({ programVersionId, assignedAt, patient }) =>
+            (startedVersion === undefined || programVersionId === startedVersion) &&
+            dayInTimezone(assignedAt, patient.timezone) <= day,
+        );
+        const planned = assignment ? plannedSlots(assignment, day) : [];
+        const isStarted = (slot: Slot) =>
+          sessions.some(
+            (session) =>
+              session.prescribedSessionId === slot.prescribed.id && session.occurrence === slot.occurrence,
+          );
+        return [
+          day,
+          [
+            ...sessions.map((session) => ({
+              prescribed: session.prescribedSession,
+              occurrence: session.occurrence,
+              session,
+            })),
+            ...planned.filter((slot) => !isStarted(slot)),
+          ],
+        ];
+      }),
+    );
   }
 
   async list(
@@ -102,6 +164,7 @@ export class SessionsService {
           patientId,
           prescribedSessionId: input.prescribedSessionId,
           scheduledOn: toDateColumn(input.scheduledOn),
+          occurrence: input.occurrence,
           startedAt: input.startedAt,
         },
         skipDuplicates: true,
@@ -112,6 +175,7 @@ export class SessionsService {
           patientId,
           prescribedSessionId: input.prescribedSessionId,
           scheduledOn: toDateColumn(input.scheduledOn),
+          occurrence: input.occurrence,
         },
         include: performed,
       });
@@ -183,6 +247,8 @@ export class SessionsService {
           status: statusFromResults(answered),
           submittedAt: input.submittedAt,
           submitReceivedAt: new Date(),
+          difficulty: input.difficulty,
+          comment: input.comment,
         },
         include: performed,
       });
@@ -215,13 +281,17 @@ export class SessionsService {
     const planned = assignments.some((assignment) =>
       isPlannedOn({ startsOn: fromDateColumn(assignment.startsOn), weeks }, prescribed, input.scheduledOn),
     );
-    if (!planned || input.scheduledOn > (await this.todayFor(patientId))) {
+    if (
+      !planned ||
+      input.occurrence > prescribed.timesPerDay ||
+      input.scheduledOn > (await this.todayFor(patientId))
+    ) {
       throw ApiError.conflict('NOT_PLANNED', 'This session is not planned for that day.');
     }
   }
 
   private record(
-    action: 'session.started' | 'session.submitted' | 'session.listed',
+    action: 'progress.viewed' | 'session.started' | 'session.submitted' | 'session.listed',
     principal: Principal,
     patientId: string,
     requestId?: string,
@@ -246,6 +316,25 @@ const performed = {
 
 type SessionRow = Prisma.ExerciseSessionGetPayload<{ include: typeof performed }>;
 
+interface Slot {
+  prescribed: PrescribedSessionRow;
+  occurrence: number;
+  session: SessionRow | null;
+}
+
+function plannedSlots({ startsOn, programVersion }: AssignmentRow, day: string): Slot[] {
+  const program = { startsOn: fromDateColumn(startsOn), weeks: programVersion.weeks };
+  return programVersion.sessions
+    .filter((prescribed) => isPlannedOn(program, prescribed, day))
+    .flatMap((prescribed) =>
+      Array.from({ length: prescribed.timesPerDay }, (_, index) => ({
+        prescribed,
+        occurrence: index + 1,
+        session: null,
+      })),
+    );
+}
+
 /** Holds the session until the transaction ends, so an answer cannot slip in while it is submitted. */
 async function lockSession(
   tx: Prisma.TransactionClient,
@@ -268,11 +357,15 @@ function toPerformed(row: SessionRow): PerformedSession {
     id: row.id,
     prescribedSessionId: row.prescribedSessionId,
     name: row.prescribedSession.name,
+    kind: row.prescribedSession.kind,
+    occurrence: row.occurrence,
     programVersionNumber: row.prescribedSession.programVersion.versionNumber,
     scheduledOn: fromDateColumn(row.scheduledOn),
     status: row.status,
     startedAt: row.startedAt.toISOString(),
     submittedAt: row.submittedAt?.toISOString() ?? null,
+    difficulty: row.difficulty,
+    comment: row.comment,
     exercises: row.prescribedSession.exercises.map((item) => ({
       prescribedExerciseId: item.id,
       name: item.exerciseVersion.name,

@@ -1,46 +1,34 @@
-import type { PerformedSession, Today } from '@step-ai/contracts';
-import { useIsFocused } from 'expo-router';
-import { useCallback, useEffect, useState } from 'react';
-import type { ApiFailure } from '@/api/client';
+import type { PerformedSession } from '@step-ai/contracts';
+import { useCallback } from 'react';
 import { fetchToday } from '@/api/exercise-api';
-import { useSession } from '@/session/session';
+import { useLoaded } from './use-loaded';
 
-/** Today's sessions, read again whenever the screen comes back into view. */
 export function useToday(patientId: string) {
-  const { signOut } = useSession();
-  const [today, setToday] = useState<Today | null>(null);
-  const [error, setError] = useState<ApiFailure['error'] | null>(null);
-
-  const reload = useCallback(async () => {
-    const result = await fetchToday(patientId);
-    if ('data' in result) {
-      setToday(result.data);
-      setError(null);
-    } else if (result.error === 'signedOut') {
-      await signOut();
-    } else {
-      setError(result.error);
-    }
-  }, [patientId, signOut]);
-
-  // Not useFocusEffect: it does not run for the screen that appears right after signing in.
-  const isFocused = useIsFocused();
-  useEffect(() => {
-    if (isFocused) void reload();
-  }, [isFocused, reload]);
+  const {
+    data: today,
+    setData,
+    error,
+    reload,
+  } = useLoaded(useCallback(() => fetchToday(patientId), [patientId]));
 
   /** Shows what the server just confirmed, without asking for the whole day again. */
-  const updatePerformed = useCallback((performed: PerformedSession) => {
-    setToday(
-      (current) =>
-        current && {
-          ...current,
-          sessions: current.sessions.map((session) =>
-            session.prescribed.id === performed.prescribedSessionId ? { ...session, performed } : session,
-          ),
-        },
-    );
-  }, []);
+  const updatePerformed = useCallback(
+    (performed: PerformedSession) => {
+      setData(
+        (current) =>
+          current && {
+            ...current,
+            sessions: current.sessions.map((session) =>
+              session.prescribed.id === performed.prescribedSessionId &&
+              session.occurrence === performed.occurrence
+                ? { ...session, performed }
+                : session,
+            ),
+          },
+      );
+    },
+    [setData],
+  );
 
   return { today, error, reload, updatePerformed };
 }

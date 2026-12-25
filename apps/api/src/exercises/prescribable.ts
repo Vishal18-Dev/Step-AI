@@ -10,7 +10,7 @@ export function findPrescribable(tx: Prisma.TransactionClient, env: Env): Promis
     where: {
       approvedAt: { not: null },
       exercise: { retiredAt: null },
-      ...(env.ALLOW_PLACEHOLDER_EXERCISES ? {} : { isPlaceholder: false }),
+      ...(env.ALLOW_PLACEHOLDER_CONTENT ? {} : { isPlaceholder: false }),
     },
     distinct: ['exerciseId'],
     orderBy: [{ exerciseId: 'asc' }, { versionNumber: 'desc' }],

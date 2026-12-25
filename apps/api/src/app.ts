@@ -7,9 +7,11 @@ import { Logger } from 'nestjs-pino';
 import { AppModule } from './app.module.js';
 import { AUTH, AUTH_BASE_PATH, type Auth } from './auth/auth.js';
 import type { Env } from './config/env.js';
+import { assertWordingAllowed } from './wording/wording.js';
 
 /** Builds the application exactly as it runs in production. Tests use this too. */
 export async function createApp(env: Env): Promise<NestExpressApplication> {
+  assertWordingAllowed(env.ALLOW_PLACEHOLDER_CONTENT);
   const app = await NestFactory.create<NestExpressApplication>(AppModule.forRoot(env), {
     bodyParser: false,
     bufferLogs: true,

@@ -308,6 +308,22 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/patients/{patientId}/progress": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["Sessions_progress"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/patients/{patientId}/sessions": {
         parameters: {
             query?: never;
@@ -350,6 +366,70 @@ export interface paths {
         get?: never;
         put?: never;
         post: operations["Sessions_submit"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/patients/{patientId}/onboarding": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["Onboarding_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/patients/{patientId}/onboarding/privacy": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["Onboarding_acceptPrivacy"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/patients/{patientId}/discomfort-reports": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["Discomfort_list"];
+        put?: never;
+        post: operations["Discomfort_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/wording": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["Wording_get"];
+        put?: never;
+        post?: never;
         delete?: never;
         options?: never;
         head?: never;
@@ -552,12 +632,23 @@ export interface components {
             weeks: number;
             /** Format: date */
             startsOn: string;
+            /** @description Null before the first day and after the last week, in the patient's calendar */
+            currentWeek: number | null;
+            publishedBy: string;
+            /** Format: date-time */
+            publishedAt: string;
             sessions: components["schemas"]["PrescribedSession"][];
         };
         PrescribedSession: {
             /** Format: uuid */
             id: string;
             name: string;
+            /**
+             * @description A snack is a short activity, reported separately
+             * @enum {string}
+             */
+            kind: "session" | "snack";
+            timesPerDay: number;
             weekdays: number[];
             fromWeek: number;
             toWeek: number;
@@ -573,6 +664,7 @@ export interface components {
             name: string;
             instructions: string;
             precautions: string | null;
+            media: components["schemas"]["ExerciseMedia"] | null;
             isPlaceholder: boolean;
             sets: number | null;
             repetitions: number | null;
@@ -611,6 +703,12 @@ export interface components {
             weeks: number;
             sessions: {
                 name: string;
+                /**
+                 * @description A snack is a short activity, reported separately
+                 * @enum {string}
+                 */
+                kind: "session" | "snack";
+                timesPerDay: number;
                 /** @description ISO weekdays: 1 is Monday and 7 is Sunday */
                 weekdays: number[];
                 fromWeek: number;
@@ -636,11 +734,16 @@ export interface components {
                 name: string;
                 week: number | null;
                 weeks: number;
+                versionNumber: number;
+                /** Format: date-time */
+                publishedAt: string;
             } | null;
             sessions: components["schemas"]["TodaySession"][];
         };
         TodaySession: {
             prescribed: components["schemas"]["PrescribedSession"];
+            /** @description Which of the day's times this is, counting from 1. Always 1 except for snacks. */
+            occurrence: number;
             performed: components["schemas"]["PerformedSession"] | null;
         };
         PerformedSession: {
@@ -649,6 +752,10 @@ export interface components {
             /** Format: uuid */
             prescribedSessionId: string;
             name: string;
+            /** @enum {string} */
+            kind: "session" | "snack";
+            /** @description Which of the day's times this is, counting from 1. Always 1 except for snacks. */
+            occurrence: number;
             programVersionNumber: number;
             /** Format: date */
             scheduledOn: string;
@@ -658,6 +765,9 @@ export interface components {
             startedAt: string;
             /** Format: date-time */
             submittedAt: string | null;
+            /** @enum {string|null} */
+            difficulty: "easy" | "manageable" | "hard" | null;
+            comment: string | null;
             exercises: components["schemas"]["PerformedExercise"][];
         };
         PerformedExercise: {
@@ -666,6 +776,29 @@ export interface components {
             name: string;
             /** @enum {string|null} */
             result: "done" | "partly_done" | "skipped" | null;
+        };
+        Progress: {
+            /** Format: date */
+            today: string;
+            /** @description Seven days, starting on Monday */
+            days: components["schemas"]["ProgressDay"][];
+        };
+        ProgressDay: {
+            /** Format: date */
+            date: string;
+            items: components["schemas"]["ProgressItem"][];
+        };
+        ProgressItem: {
+            name: string;
+            /** @enum {string} */
+            kind: "session" | "snack";
+            /** @description Which of the day's times this is, counting from 1. Always 1 except for snacks. */
+            occurrence: number;
+            /**
+             * @description Null when nothing was recorded. Whether that counts as missed is not decided here.
+             * @enum {string|null}
+             */
+            status: "in_progress" | "completed" | "partially_completed" | "skipped" | null;
         };
         PerformedSessionPage: {
             items: components["schemas"]["PerformedSession"][];
@@ -682,6 +815,11 @@ export interface components {
             prescribedSessionId: string;
             /** Format: date */
             scheduledOn: string;
+            /**
+             * @description Which of the day's times this is, counting from 1. Always 1 except for snacks.
+             * @default 1
+             */
+            occurrence: number;
             /** Format: date-time */
             startedAt: string;
         };
@@ -701,6 +839,64 @@ export interface components {
         SubmitSession: {
             /** Format: date-time */
             submittedAt: string;
+            /** @enum {string|null} */
+            difficulty: "easy" | "manageable" | "hard" | null;
+            comment: string | null;
+        };
+        Onboarding: {
+            /** @description Whether they accepted the current privacy notice */
+            privacyAccepted: boolean;
+            displayName: string;
+            timezone: string;
+            clinicians: string[];
+        };
+        PrivacyAcceptance: {
+            version: string;
+            /** Format: date-time */
+            acceptedAt: string;
+        };
+        NewDiscomfortReport: {
+            /**
+             * Format: uuid
+             * @description Created by the client. Repeating it has no second effect.
+             */
+            id: string;
+            /** Format: uuid */
+            sessionId: string | null;
+            optionIds: string[];
+            comment: string | null;
+            /** Format: date-time */
+            reportedAt: string;
+        };
+        DiscomfortReport: {
+            /** Format: uuid */
+            id: string;
+            /** Format: uuid */
+            sessionId: string | null;
+            /** @description The wording the patient chose */
+            options: string[];
+            comment: string | null;
+            /** Format: date-time */
+            reportedAt: string;
+        };
+        DiscomfortReportPage: {
+            items: components["schemas"]["DiscomfortReport"][];
+            /** Format: uuid */
+            nextCursor: string | null;
+        };
+        Wording: {
+            isPlaceholder: boolean;
+            privacy: {
+                version: string;
+                text: string;
+            };
+            discomfort: {
+                message: string;
+                options: {
+                    id: string;
+                    label: string;
+                }[];
+            };
         };
         PatientPage: {
             items: components["schemas"]["Patient"][];
@@ -1378,6 +1574,39 @@ export interface operations {
             };
         };
     };
+    Sessions_progress: {
+        parameters: {
+            query?: {
+                /** @description Any day of the week to show. The current week if left out. */
+                weekOf?: string;
+            };
+            header?: never;
+            path: {
+                patientId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Progress"];
+                };
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
     Sessions_list: {
         parameters: {
             query?: {
@@ -1502,6 +1731,165 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["PerformedSession"];
+                };
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    Onboarding_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                patientId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Onboarding"];
+                };
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    Onboarding_acceptPrivacy: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                patientId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PrivacyAcceptance"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Onboarding"];
+                };
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    Discomfort_list: {
+        parameters: {
+            query?: {
+                cursor?: string;
+                limit?: number;
+            };
+            header?: never;
+            path: {
+                patientId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DiscomfortReportPage"];
+                };
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    Discomfort_create: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                patientId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["NewDiscomfortReport"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DiscomfortReport"];
+                };
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    Wording_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Wording"];
                 };
             };
             /** @description Error */

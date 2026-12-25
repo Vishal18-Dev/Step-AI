@@ -1,6 +1,6 @@
 import { act, fireEvent, screen, waitFor } from '@testing-library/react-native';
 import * as SecureStore from 'expo-secure-store';
-import { KEY, openApp, patient, serve } from './support';
+import { KEY, openApp, patient, serve, signedInReplies } from './support';
 import type * as Support from './support';
 
 jest.mock('expo-secure-store', () => jest.requireActual<typeof Support>('./support').fakeSecureStore());
@@ -22,7 +22,7 @@ beforeEach(async () => {
 it('signs a patient in, keeps the session securely, and signs out', async () => {
   serve({
     '/auth/sign-in/email': { status: 200, token: 'token-1' },
-    '/me': { status: 200, body: patient },
+    ...signedInReplies,
     '/auth/sign-out': { status: 200 },
     [today]: noProgram,
   });
@@ -66,7 +66,7 @@ it('keeps the saved session when the phone is offline, and recovers', async () =
   const retry = await screen.findByRole('button', { name: 'Try again' });
   expect(await SecureStore.getItemAsync(KEY)).toBe('token-3');
 
-  serve({ '/me': { status: 200, body: patient }, [today]: noProgram });
+  serve({ ...signedInReplies, [today]: noProgram });
   await act(() => fireEvent.press(retry));
   await waitFor(() => expect(screen.getByText('Hello, Test Patient A')).toBeTruthy());
 });

@@ -5,8 +5,8 @@ import { ApiError } from '../common/api-error.js';
 import { ENV, type Env } from '../config/env.js';
 import { PrismaService } from '../database/prisma.service.js';
 import type { Prisma } from '../generated/prisma/client.js';
+import { mediaView } from '../media/media-links.js';
 import { MediaStorage } from '../media/media-storage.js';
-import { MEDIA_TYPES, type MediaType } from '../media/media-types.js';
 import type {
   ExerciseApproval,
   ExerciseChoices,
@@ -212,12 +212,7 @@ export class ExercisesService {
       name: row.name,
       instructions: row.instructions,
       precautions: row.precautions,
-      media: row.media && {
-        id: row.media.id,
-        kind: MEDIA_TYPES[row.media.contentType as MediaType].kind,
-        url: await this.storage.viewLink(row.media.id),
-        description: row.mediaDescription ?? '',
-      },
+      media: await mediaView(this.storage, row),
       isPlaceholder: row.isPlaceholder,
       writtenBy: row.writtenBy?.displayName ?? null,
       approvedBy: row.approvedBy?.displayName ?? null,

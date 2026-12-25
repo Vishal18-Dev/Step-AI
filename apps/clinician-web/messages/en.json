@@ -92,7 +92,8 @@
     "version": "Version {number}",
     "summary": "{weeks, plural, one {# week} other {# weeks}} from {date}",
     "placeholder": "Placeholder, not a real exercise",
-    "sessionWeeks": "Weeks {from} to {to}"
+    "sessionWeeks": "Weeks {from} to {to}",
+    "snack": "Exercise snack, {count, plural, one {once a day} other {# times a day}}"
   },
   "dosage": {
     "sets": "{count, plural, one {# set} other {# sets}}",
@@ -107,7 +108,10 @@
     "session": "Session",
     "status": "Status",
     "exercises": "What the patient reported",
-    "reported": "{name}: {result}"
+    "reported": "{name}: {result}",
+    "feedback": "Feedback",
+    "quoted": "“{comment}”",
+    "snack": "Exercise snack {number}"
   },
   "sessionStatus": {
     "in_progress": "In progress",
@@ -254,6 +258,22 @@
     "publish": "Publish and assign",
     "keepEditing": "Keep editing",
     "programChanged": "Someone else changed this patient's program after you opened it. Nothing was published. Open the patient again to see the latest version.",
-    "exerciseChanged": "An exercise in this program was changed or retired after you opened it. Nothing was published. Open the program again to use the latest exercises."
+    "exerciseChanged": "An exercise in this program was changed or retired after you opened it. Nothing was published. Open the program again to use the latest exercises.",
+    "kind": "Type",
+    "kinds": {
+      "session": "Session",
+      "snack": "Exercise snack"
+    },
+    "timesPerDay": "Times a day"
+  },
+  "difficulty": {
+    "easy": "Easy",
+    "manageable": "Manageable",
+    "hard": "Hard"
+  },
+  "discomfort": {
+    "title": "Discomfort reports",
+    "none": "The patient has not reported any discomfort.",
+    "duringSession": "During a session"
   }
 }

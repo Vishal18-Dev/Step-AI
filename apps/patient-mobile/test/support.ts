@@ -10,6 +10,27 @@ export const patient = {
   twoFactorSetupRequired: false,
 };
 
+export const base = `/patients/${patient.patientId}`;
+export const wording = {
+  isPlaceholder: true,
+  privacy: { version: 'v1', text: 'Placeholder privacy notice' },
+  discomfort: { message: 'Placeholder safety message', options: [{ id: 'o1', label: 'Placeholder option' }] },
+};
+export const onboarding = {
+  privacyAccepted: true,
+  displayName: 'Test Patient A',
+  timezone: 'Asia/Kolkata',
+  clinicians: ['Test Clinician A'],
+};
+export const emptyProgress = { today: '2026-01-05', days: [] };
+/** What the app asks for whenever a patient is signed in. */
+export const signedInReplies = {
+  '/me': { status: 200, body: patient },
+  '/wording': { status: 200, body: wording },
+  [`${base}/onboarding`]: { status: 200, body: onboarding },
+  [`${base}/progress`]: { status: 200, body: emptyProgress },
+};
+
 export type Reply = { status: number; body?: object; token?: string } | 'offline';
 export interface Call {
   path: string;

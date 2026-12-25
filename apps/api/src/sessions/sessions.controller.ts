@@ -5,6 +5,7 @@ import { z } from 'zod';
 import { AllowRoles } from '../access/access.decorator.js';
 import { CurrentPrincipal, type Principal } from '../access/principal.js';
 import { ApiReturns } from '../common/api-docs.decorator.js';
+import { isoDateSchema } from '../common/dates.js';
 import { type PageQuery, pageQuerySchema } from '../common/pagination.js';
 import { requestIdOf } from '../common/request-id.js';
 import { ZodBody, ZodPipe } from '../common/zod-validation.pipe.js';
@@ -13,6 +14,8 @@ import {
   type PerformedSessionPage,
   performedSessionPageSchema,
   performedSessionSchema,
+  type Progress,
+  progressSchema,
   type RecordExercise,
   recordExerciseSchema,
   type StartSession,
@@ -24,6 +27,7 @@ import {
 } from './session.schemas.js';
 import { SessionsService } from './sessions.service.js';
 
+const progressQuerySchema = z.object({ weekOf: isoDateSchema.optional() });
 const Id = (name: string) => Param(name, new ZodPipe(z.uuid()));
 
 /** Only patients can record activity. Clinicians can read it. */
@@ -42,6 +46,24 @@ export class SessionsController {
     @Req() request: Request,
   ): Promise<Today> {
     return this.sessions.today(principal, patientId, requestIdOf(request));
+  }
+
+  @Get('progress')
+  @AllowRoles('clinician', 'patient')
+  @ApiQuery({
+    name: 'weekOf',
+    required: false,
+    description: 'Any day of the week to show. The current week if left out.',
+    schema: { type: 'string', format: 'date' },
+  })
+  @ApiReturns(progressSchema)
+  progress(
+    @CurrentPrincipal() principal: Principal,
+    @Id('patientId') patientId: string,
+    @Query(new ZodPipe(progressQuerySchema)) { weekOf }: z.infer<typeof progressQuerySchema>,
+    @Req() request: Request,
+  ): Promise<Progress> {
+    return this.sessions.progress(principal, patientId, weekOf, requestIdOf(request));
   }
 
   @Get('sessions')

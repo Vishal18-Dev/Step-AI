@@ -18,6 +18,15 @@ export const exerciseContentSchema = z
   })
   .meta({ id: 'ExerciseContent' });
 
+export const exerciseMediaSchema = z
+  .object({
+    id: z.uuid(),
+    kind: z.enum(['image', 'video']),
+    url: z.url().meta({ description: 'Stops working after an hour' }),
+    description: z.string(),
+  })
+  .meta({ id: 'ExerciseMedia' });
+
 export const exerciseVersionSchema = z
   .object({
     id: z.uuid(),
@@ -27,15 +36,7 @@ export const exerciseVersionSchema = z
     name: z.string(),
     instructions: z.string(),
     precautions: z.string().nullable(),
-    media: z
-      .object({
-        id: z.uuid(),
-        kind: z.enum(['image', 'video']),
-        url: z.url().meta({ description: 'Stops working after an hour' }),
-        description: z.string(),
-      })
-      .meta({ id: 'ExerciseMedia' })
-      .nullable(),
+    media: exerciseMediaSchema.nullable(),
     isPlaceholder: z.boolean(),
     writtenBy: z.string().nullable(),
     approvedBy: z.string().nullable(),
@@ -75,6 +76,7 @@ export const approvalSchema = z
   .object({ versionId: z.uuid(), revision: z.number().int() })
   .meta({ id: 'ExerciseApproval' });
 
+export type ExerciseMediaView = z.infer<typeof exerciseMediaSchema>;
 export type ExerciseContent = z.infer<typeof exerciseContentSchema>;
 export type ExerciseVersionView = z.infer<typeof exerciseVersionSchema>;
 export type ExerciseView = z.infer<typeof exerciseSchema>;

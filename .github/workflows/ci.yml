@@ -59,7 +59,7 @@ jobs:
       WEB_ORIGIN: http://localhost:3000
       API_URL: http://localhost:4000
       NEXT_TELEMETRY_DISABLED: 1
-      ALLOW_PLACEHOLDER_EXERCISES: true
+      ALLOW_PLACEHOLDER_CONTENT: true
       MEDIA_ENDPOINT: http://localhost:7070
       MEDIA_BUCKET: exercise-media
       MEDIA_ACCESS_KEY: stepai-local

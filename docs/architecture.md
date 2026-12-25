@@ -31,7 +31,7 @@ A clinician creates a patient, then an invitation code to hand over. The code is
 4. **Nothing is assumed about dosage.** A field the clinician leaves empty is stored empty, and is left out of what people see.
 5. **Only the patient can record a session.** Opening a screen, leaving it or letting time pass records nothing. A session counts as finished only when every exercise has an answer and the patient submits it.
 6. **Answers are added, never edited.** The last one received counts. Submitting locks the session.
-7. **Repeating a request is harmless.** The app creates the ids, so a retry after a lost reply cannot record something twice. One planned session can be started once per day.
+7. **Repeating a request is harmless.** The app creates the ids, so a retry after a lost reply cannot record something twice. One planned session can be started once per day, and a snack once for each of its times that day.
 8. **A day is the patient's own calendar day**, from the timezone on their profile.
 
 | Answers given | Status              |
@@ -40,7 +40,20 @@ A clinician creates a patient, then an invitation code to hand over. The code is
 | All skipped   | Skipped             |
 | Anything else | Partially completed |
 
-The one placeholder exercise has had no clinical review, and can be prescribed only where `ALLOW_PLACEHOLDER_EXERCISES` is on. Keep that off for real patients.
+An **exercise snack** is a short prescribed session that can be done several times a day. It is recorded like any other and shown apart from sessions.
+
+A past day follows the version that was assigned then, so changing a program never rewrites progress. The app says "Not recorded" for a planned session with no record. What counts as missed is not decided there.
+
+**Timers only show time.** They record nothing, also when they reach zero. Stopping early records the unanswered exercises as skipped, but only after the patient confirms it.
+
+The one placeholder exercise has had no clinical review, and can be prescribed only where `ALLOW_PLACEHOLDER_CONTENT` is on. Keep that off for real patients.
+
+## Privacy notice, discomfort and safety wording
+
+The privacy notice and everything the app says about discomfort live in `apps/api/src/wording/wording.ts`. They are placeholders, and the API does not start with them unless `ALLOW_PLACEHOLDER_CONTENT` is on. Nobody on the development team may write the real text.
+
+- **A patient accepts the privacy notice before seeing any exercise.** The version and time are stored. A new version asks everyone again.
+- **A discomfort report is passed on, never judged.** The app shows the approved wording, stores the words the patient chose, and gives no advice of its own. It says that nobody is alerted right away, because the clinician sees reports only when they open the patient's page.
 
 ## Exercise library
 
@@ -67,6 +80,7 @@ Every API error outside the sign-in routes has the shape `{ error: { code, messa
 - **Hosting.** The load balancer must set the header named in `CLIENT_IP_HEADER` itself and discard any value the caller sent, or sign-in limits can be avoided.
 - **Database roles.** In production, the API should connect as a role that does not own the tables, so that it cannot remove the audit trigger.
 - **Who may approve exercises.** The permission is set in the database until there are screens for managing staff accounts.
+- **Wording and first sign-in.** The privacy notice, the discomfort choices and message, and what else a patient must fill in.
 - **Unused uploads** are not cleaned up yet.
 - **Media hosting.** The bucket must be private and allow browser uploads (CORS `PUT`) from the website's address.
 - **App store identifiers** for Android and iOS.

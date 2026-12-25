@@ -1,15 +1,15 @@
-import { fireEvent, screen, waitFor } from '@testing-library/react-native';
+import { act, fireEvent, screen, waitFor } from '@testing-library/react-native';
 import * as SecureStore from 'expo-secure-store';
-import { KEY, openApp, patient, type Reply, serve } from './support';
+import { base, KEY, openApp, type Reply, serve, signedInReplies } from './support';
 import type * as Support from './support';
 
 jest.mock('expo-secure-store', () => jest.requireActual<typeof Support>('./support').fakeSecureStore());
+jest.mock('expo-video', () => ({ useVideoPlayer: jest.fn(), VideoView: () => null }));
 jest.mock('expo-crypto', () => ({
   randomUUID: () => globalThis.crypto.randomUUID(),
 }));
 
-const base = `/patients/${patient.patientId}`;
-const exercise = (id: string, name: string) => ({
+const exercise = (id: string, name: string, dosage: object = {}) => ({
   id,
   exerciseId: id,
   exerciseVersionId: id,
@@ -22,10 +22,14 @@ const exercise = (id: string, name: string) => ({
   durationSeconds: null,
   restSeconds: null,
   intensity: null,
+  media: null,
+  ...dosage,
 });
 const prescribed = {
   id: 'planned-1',
   name: 'Test session',
+  kind: 'session',
+  timesPerDay: 1,
   weekdays: [1],
   fromWeek: 1,
   toWeek: 1,
@@ -33,7 +37,7 @@ const prescribed = {
 };
 
 /** A small stand-in for the API that remembers one session, like the real one does. */
-function serveSession() {
+function serveSession(planned = prescribed) {
   const results: Record<string, string> = {};
   let sessionId: string | null = null;
   let submittedAt: string | null = null;
@@ -41,13 +45,17 @@ function serveSession() {
   const performed = () => ({
     id: sessionId,
     prescribedSessionId: prescribed.id,
-    name: prescribed.name,
+    name: planned.name,
+    kind: 'session',
+    occurrence: 1,
+    difficulty: null,
+    comment: null,
     programVersionNumber: 1,
     scheduledOn: '2026-01-05',
     status: submittedAt ? 'partially_completed' : 'in_progress',
     startedAt: '2026-01-05T05:00:00Z',
     submittedAt,
-    exercises: prescribed.exercises.map(({ id, name }) => ({
+    exercises: planned.exercises.map(({ id, name }) => ({
       prescribedExerciseId: id,
       name,
       result: results[id] ?? null,
@@ -62,13 +70,19 @@ function serveSession() {
     };
   // The session id is chosen by the app, so its paths are only known once it starts.
   const replies: Parameters<typeof serve>[0] = {
-    '/me': { status: 200, body: patient },
+    ...signedInReplies,
     [`${base}/today`]: () => ({
       status: 200,
       body: {
         date: '2026-01-05',
-        program: { name: 'Test program', week: 1, weeks: 1 },
-        sessions: [{ prescribed, performed: sessionId ? performed() : null }],
+        program: {
+          name: 'Test program',
+          week: 1,
+          weeks: 1,
+          versionNumber: 1,
+          publishedAt: '2026-01-01T05:00:00Z',
+        },
+        sessions: [{ prescribed: planned, occurrence: 1, performed: sessionId ? performed() : null }],
       },
     }),
     [`${base}/sessions`]: saved((body) => {
@@ -114,9 +128,13 @@ it('records each exercise and finishes only when the patient says so', async () 
   expect(await screen.findByText('Check your answers')).toBeTruthy();
   expect(count('/submit')).toBe(0);
 
+  await fireEvent.press(screen.getByRole('radio', { name: 'Hard' }));
+  await fireEvent.changeText(screen.getByLabelText(/Anything to tell your clinician/), ' Tired ');
   await press('Finish session');
   expect(await screen.findByText('Session saved')).toBeTruthy();
+  expect(screen.getByText('1 of 2 exercises done')).toBeTruthy();
   expect(count('/submit')).toBe(1);
+  expect(calls.at(-1)?.body).toMatchObject({ difficulty: 'hard', comment: 'Tired' });
   await press('Back to Home');
   expect(await screen.findByText('Partly completed')).toBeTruthy();
 });
@@ -148,9 +166,48 @@ it('continues where the patient left off', async () => {
   await press('Start session');
   await press('Done');
   await screen.findByText('Exercise 2 of 2');
-  await press('Finish later');
+  await press('Pause and finish later');
   await press('Continue session');
   expect(await screen.findByText('Exercise 2 of 2')).toBeTruthy();
+});
+
+it('records what is left as skipped only after the patient confirms that they stop', async () => {
+  const { calls } = serveSession();
+  const records = () => calls.filter(({ path }) => path.endsWith('/records')).map(({ body }) => body.result);
+  await openApp();
+  await press('Open session');
+  await press('Start session');
+  await press('Done');
+  await screen.findByText('Exercise 2 of 2');
+  await press('Stop here');
+  expect(records()).toEqual(['done']);
+  await press('Stop and check answers');
+  expect(await screen.findByText('Check your answers')).toBeTruthy();
+  expect(records()).toEqual(['done', 'skipped']);
+});
+
+it('has a timer that pauses, resumes, and never records anything', async () => {
+  const timed = {
+    ...prescribed,
+    exercises: [exercise('e1', 'Placeholder one', { repetitions: null, durationSeconds: 30 })],
+  };
+  const { calls } = serveSession(timed);
+  await openApp();
+  expect(await screen.findByText('About 1 minute')).toBeTruthy();
+  await press('Open session');
+  await press('Start session');
+  await press('Start Exercise timer');
+  const wait = (ms: number) => act(async () => void jest.advanceTimersByTime(ms));
+  await wait(10_000);
+  expect(screen.getByText('0:20')).toBeTruthy();
+  await press('Pause Exercise timer');
+  await wait(10_000);
+  expect(screen.getByText('0:20')).toBeTruthy();
+  await press('Resume Exercise timer');
+  await wait(25_000);
+  expect(screen.getByText('0:00')).toBeTruthy();
+  expect(screen.getByText(/Nothing is recorded until you choose/)).toBeTruthy();
+  expect(calls.filter(({ path }) => path.endsWith('/records'))).toHaveLength(0);
 });
 
 describe('creating an account', () => {
@@ -167,7 +224,7 @@ describe('creating an account', () => {
     serve({
       '/invitations/activate': { status: 200, body: { activated: true } },
       '/auth/sign-in/email': { status: 200, token: 'token-2' },
-      '/me': { status: 200, body: patient },
+      ...signedInReplies,
       [`${base}/today`]: { status: 200, body: { date: '2026-01-05', program: null, sessions: [] } },
     });
     await openApp();

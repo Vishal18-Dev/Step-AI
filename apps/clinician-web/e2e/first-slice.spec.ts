@@ -19,12 +19,18 @@ async function exerciseOnThePhone(request: APIRequestContext, code: string) {
 
   const { patientId } = (await get('/me')) as { patientId: string };
   const today = (await get(`/patients/${patientId}/today`)) as Today;
-  const prescribed = today.sessions[0]?.prescribed;
+  const prescribed = today.sessions.find((session) => session.prescribed.kind === 'session')?.prescribed;
   if (!prescribed) throw new Error('No session is planned today');
   const now = () => new Date().toISOString();
   const started = await post(
     `/patients/${patientId}/sessions`,
-    { id: randomUUID(), prescribedSessionId: prescribed.id, scheduledOn: today.date, startedAt: now() },
+    {
+      id: randomUUID(),
+      prescribedSessionId: prescribed.id,
+      scheduledOn: today.date,
+      occurrence: 1,
+      startedAt: now(),
+    },
     headers,
   );
   const session = `/patients/${patientId}/sessions/${((await started.json()) as PerformedSession).id}`;
@@ -35,7 +41,16 @@ async function exerciseOnThePhone(request: APIRequestContext, code: string) {
       headers,
     );
   }
-  await post(`${session}/submit`, { submittedAt: now() }, headers);
+  await post(
+    `${session}/submit`,
+    { submittedAt: now(), difficulty: 'hard', comment: 'A synthetic comment' },
+    headers,
+  );
+  await post(
+    `/patients/${patientId}/discomfort-reports`,
+    { id: randomUUID(), sessionId: null, optionIds: [], comment: 'A synthetic report', reportedAt: now() },
+    headers,
+  );
 }
 
 test.use({
@@ -74,7 +89,14 @@ test('a clinician adds a patient, assigns a program and sees the session they di
   await expect(page.getByLabel('Program name')).toHaveValue('Test program');
   await page.getByLabel('Repetitions').fill('1');
   for (const day of await page.getByRole('checkbox').all()) await day.check();
+
+  await page.getByRole('button', { name: 'Copy session' }).click();
+  const snack = page.getByRole('group', { name: 'Session 2' });
+  await snack.getByLabel('Session name').fill('Test snack');
+  await snack.getByLabel('Type').selectOption('Exercise snack');
+  await snack.getByLabel('Times a day').fill('3');
   await page.getByRole('button', { name: 'Review program' }).click();
+  await expect(page.getByText('Exercise snack, 3 times a day')).toBeVisible();
   await page.getByRole('button', { name: 'Publish and assign' }).click();
   await expect(page.getByText('Version 1')).toBeVisible();
   await expect(page.getByText('Nothing recorded yet.')).toBeVisible();
@@ -90,5 +112,7 @@ test('a clinician adds a patient, assigns a program and sees the session they di
   await page.reload();
   await expect(page.getByRole('cell', { name: 'Completed' })).toBeVisible();
   await expect(page.getByText('Placeholder exercise: Done')).toBeVisible();
+  await expect(page.getByRole('cell', { name: 'Hard “A synthetic comment”' })).toBeVisible();
+  await expect(page.getByText('“A synthetic report”')).toBeVisible();
   await expect(page.getByText('Account: Active')).toBeVisible();
 });

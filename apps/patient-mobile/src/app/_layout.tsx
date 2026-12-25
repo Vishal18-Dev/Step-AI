@@ -1,11 +1,11 @@
 import '@/i18n';
 import { Stack } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
-import { useTranslation } from 'react-i18next';
-import { ActivityIndicator } from 'react-native';
-import { SessionProvider, useSession } from '@/session/session';
-import { Body, Button, Screen } from '@/ui/components';
-import { colors } from '@/ui/theme';
+import type { ApiFailure } from '@/api/client';
+import { SessionProvider, usePatientId, useSession } from '@/session/session';
+import { SetupProvider, useSetup } from '@/session/setup';
+import { Screen } from '@/ui/components';
+import { Loading, LoadProblem } from '@/ui/loading';
 
 export default function RootLayout() {
   return (
@@ -17,36 +17,60 @@ export default function RootLayout() {
 }
 
 function Navigator() {
-  const { t } = useTranslation();
   const { state, retry } = useSession();
+  const patientId = usePatientId();
 
-  if (state.status === 'loading') {
+  if (state.status === 'loading') return <Waiting />;
+  if (state.status === 'unreachable') return <Unavailable error="unreachable" retry={retry} />;
+  if (patientId) {
     return (
-      <Screen>
-        <ActivityIndicator size="large" color={colors.accent} accessibilityLabel={t('common.working')} />
-      </Screen>
+      <SetupProvider key={patientId} patientId={patientId}>
+        <SignedIn />
+      </SetupProvider>
     );
   }
-  if (state.status === 'unreachable') {
-    return (
-      <Screen>
-        <Body>{t('errors.unreachable')}</Body>
-        <Button label={t('common.retry')} onPress={retry} />
-      </Screen>
-    );
-  }
+  return <Screens show="signed-out" />;
+}
 
-  const signedIn = state.status === 'signed-in';
+function SignedIn() {
+  const { state, retry } = useSetup();
+  if (state.status === 'loading') return <Waiting />;
+  if (state.status === 'unavailable') return <Unavailable error={state.error} retry={retry} />;
+  return <Screens show={state.onboarding.privacyAccepted ? 'app' : 'welcome'} />;
+}
+
+function Screens({ show }: { show: 'signed-out' | 'welcome' | 'app' }) {
   return (
     <Stack screenOptions={{ headerShown: false }}>
-      <Stack.Protected guard={signedIn}>
+      <Stack.Protected guard={show === 'app'}>
         <Stack.Screen name="(tabs)" />
         <Stack.Screen name="session/[sessionId]" />
+        <Stack.Screen name="exercise/[exerciseId]" />
+        <Stack.Screen name="discomfort" />
       </Stack.Protected>
-      <Stack.Protected guard={!signedIn}>
+      <Stack.Protected guard={show === 'welcome'}>
+        <Stack.Screen name="welcome" />
+      </Stack.Protected>
+      <Stack.Protected guard={show === 'signed-out'}>
         <Stack.Screen name="sign-in" />
         <Stack.Screen name="activate" />
       </Stack.Protected>
     </Stack>
+  );
+}
+
+function Waiting() {
+  return (
+    <Screen>
+      <Loading />
+    </Screen>
+  );
+}
+
+function Unavailable({ error, retry }: { error: ApiFailure['error']; retry: () => void }) {
+  return (
+    <Screen>
+      <LoadProblem error={error} retry={retry} />
+    </Screen>
   );
 }

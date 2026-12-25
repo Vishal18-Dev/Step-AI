@@ -6,6 +6,7 @@ import { AccessModule } from './access/access.module.js';
 import { AuditModule } from './audit/audit.module.js';
 import { AuthModule } from './auth/auth.module.js';
 import { CliniciansController } from './clinicians/clinicians.controller.js';
+import { DiscomfortController } from './discomfort/discomfort.controller.js';
 import { ErrorFilter } from './common/error.filter.js';
 import { ConfigModule } from './config/config.module.js';
 import type { Env } from './config/env.js';
@@ -18,11 +19,13 @@ import { InvitationsService } from './invitations/invitations.service.js';
 import { MeController } from './me/me.controller.js';
 import { MediaStorage } from './media/media-storage.js';
 import { MediaController } from './media/media.controller.js';
+import { OnboardingController } from './onboarding/onboarding.controller.js';
 import { PatientsModule } from './patients/patients.module.js';
 import { ProgramsController } from './programs/programs.controller.js';
 import { ProgramsService } from './programs/programs.service.js';
 import { SessionsController } from './sessions/sessions.controller.js';
 import { SessionsService } from './sessions/sessions.service.js';
+import { WordingController } from './wording/wording.controller.js';
 
 @Module({})
 export class AppModule {
@@ -61,6 +64,9 @@ export class AppModule {
         MediaController,
         ProgramsController,
         SessionsController,
+        OnboardingController,
+        DiscomfortController,
+        WordingController,
       ],
       providers: [
         { provide: APP_FILTER, useClass: ErrorFilter },

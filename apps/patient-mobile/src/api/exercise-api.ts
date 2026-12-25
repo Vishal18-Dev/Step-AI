@@ -1,10 +1,5 @@
-import type { ExerciseResult, PerformedSession, Today } from '@step-ai/contracts';
-import { tokenStore } from '@/session/token-store';
-import { apiClient, type ApiResult, resultOf } from './client';
-
-async function signedInClient() {
-  return apiClient((await tokenStore.read()) ?? undefined);
-}
+import type { ExerciseResult, PerformedSession, SubmitSession, Today } from '@step-ai/contracts';
+import { type ApiResult, resultOf, signedInClient } from './client';
 
 export async function fetchToday(patientId: string): Promise<ApiResult<Today>> {
   const client = await signedInClient();
@@ -15,7 +10,13 @@ export async function fetchToday(patientId: string): Promise<ApiResult<Today>> {
 
 export async function startSession(
   patientId: string,
-  body: { id: string; prescribedSessionId: string; scheduledOn: string; startedAt: string },
+  body: {
+    id: string;
+    prescribedSessionId: string;
+    scheduledOn: string;
+    occurrence: number;
+    startedAt: string;
+  },
 ): Promise<ApiResult<PerformedSession>> {
   const client = await signedInClient();
   return resultOf(
@@ -40,13 +41,13 @@ export async function recordExercise(
 export async function submitSession(
   patientId: string,
   sessionId: string,
-  submittedAt: string,
+  body: SubmitSession,
 ): Promise<ApiResult<PerformedSession>> {
   const client = await signedInClient();
   return resultOf(
     client.POST('/api/v1/patients/{patientId}/sessions/{sessionId}/submit', {
       params: { path: { patientId, sessionId } },
-      body: { submittedAt },
+      body,
     }),
   );
 }

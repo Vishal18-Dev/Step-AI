@@ -33,6 +33,8 @@ function program(exercises = 2, overrides: object = {}) {
     sessions: [
       {
         name: 'Test session',
+        kind: 'session',
+        timesPerDay: 1,
         weekdays: everyDay,
         fromWeek: 1,
         toWeek: 12,
@@ -87,7 +89,8 @@ async function startToday(patient: { id: string; token: string }) {
       { id, prescribedExerciseId: exerciseIds[index], result, recordedAt: new Date().toISOString() },
       patient.token,
     );
-  const submit = () => h.post(`${path}/submit`, { submittedAt: new Date().toISOString() }, patient.token);
+  const submit = (feedback: object = { difficulty: null, comment: null }) =>
+    h.post(`${path}/submit`, { submittedAt: new Date().toISOString(), ...feedback }, patient.token);
   return { input, path, answer, submit };
 }
 
