@@ -107,7 +107,7 @@ Every API error outside the sign-in routes has the shape `{ error: { code, messa
 - **Hosting.** `deployment.md` says what it must offer.
 - **Deleting a patient's records.** The triggers refuse it. It needs a decision on what must be kept, and for how long.
 - **Screens for managing staff.** One clinical lead approves exercises for now. Accounts and that permission are managed with commands (`pnpm accounts`).
-- **Review of the wording.** The contact person is still missing from the privacy notice, and it exists only in English. Patients take back their agreement through the contact person, because the app has no button for it.
+- **Review of the wording.** The privacy notice exists only in English. Patients take back their agreement through the contact person, because the app has no button for it.
 - **First sign-in.** It asks for nothing beyond the privacy notice, because nothing in Step AI uses more. A readiness questionnaire would be the clinical lead's choice.
 - **Unused uploads** are not cleaned up yet.
 - **App store identifiers** for Android and iOS.

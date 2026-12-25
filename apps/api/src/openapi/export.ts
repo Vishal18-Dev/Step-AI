@@ -13,6 +13,7 @@ const app = await createApp({
   WEB_ORIGIN: 'http://localhost:3000',
   CORS_ORIGINS: [],
   ALLOW_PLACEHOLDER_CONTENT: true,
+  PRIVACY_CONTACT: '',
   MEDIA_ENDPOINT: 'http://localhost:7070',
   MEDIA_REGION: 'us-east-1',
   MEDIA_BUCKET: 'exercise-media',

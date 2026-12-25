@@ -2,7 +2,7 @@ import { randomUUID } from 'node:crypto';
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
 import { weekDays } from '../src/programs/schedule.js';
 import { SYNTHETIC } from '../src/seed/synthetic-data.js';
-import { assertWordingAllowed, WORDING, wordingSchema } from '../src/wording/wording.js';
+import { assertWordingAllowed, WORDING, wordingFor } from '../src/wording/wording.js';
 import { type Harness, PASSWORD, startHarness } from './support/harness.js';
 
 let h: Harness;
@@ -260,9 +260,17 @@ describe('the privacy notice', () => {
   });
 });
 
-it('refuses to start with unreviewed wording unless that is allowed', async () => {
+it('names the privacy contact from the settings, and leaves a marked gap without one', async () => {
   await h.get('/wording').expect(401);
-  expect((await h.get('/wording', patient.token).expect(200)).body).toEqual(wordingSchema.parse(WORDING));
-  expect(() => assertWordingAllowed(true)).not.toThrow();
-  if (!WORDING.isReviewed) expect(() => assertWordingAllowed(false)).toThrow('not been reviewed');
+  const { body } = await h.get('/wording', patient.token).expect(200);
+  expect(body).toEqual(wordingFor('Test Contact, 00000 00000'));
+  expect(JSON.stringify(body)).toContain('contact Test Contact, 00000 00000.');
+  expect(JSON.stringify(body)).not.toContain('contact [');
+  expect(JSON.stringify(wordingFor(''))).toContain('[name and phone number of the contact person]');
+});
+
+it('refuses to start with unreviewed wording or no privacy contact, unless that is allowed', () => {
+  expect(() => assertWordingAllowed(true, '')).not.toThrow();
+  expect(() => assertWordingAllowed(false, '')).toThrow('PRIVACY_CONTACT');
+  if (!WORDING.isReviewed) expect(() => assertWordingAllowed(false, 'Someone')).toThrow('not been reviewed');
 });

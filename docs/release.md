@@ -13,7 +13,7 @@
 
 ### A privacy reviewer
 
-- [ ] Review the privacy notice, and add the contact person.
+- [ ] Review the privacy notice.
 - [ ] Say which laws and approvals apply, including where the data may be stored.
 - [ ] Confirm that patient data is not used for research. That is the working assumption, and the notice promises it. If it changes, patients must be asked separately first.
 - [ ] **Decide how long records are kept and how they are deleted.** See the limits below.
@@ -29,6 +29,7 @@
 ### Whoever releases it
 
 - [ ] Follow [deployment.md](deployment.md) in staging, including a restore from a backup.
+- [ ] Set `PRIVACY_CONTACT` to the clinic's contact person. It is a private setting, because this repository is public.
 - [ ] Set `isReviewed` for both texts once they are approved. Until then, the API refuses to start in production.
 - [ ] Go through the phone list below on at least one iPhone and one Android phone.
 
