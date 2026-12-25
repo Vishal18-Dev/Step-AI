@@ -1,6 +1,6 @@
 import { act, fireEvent, screen, waitFor } from '@testing-library/react-native';
 import * as SecureStore from 'expo-secure-store';
-import { base, KEY, openApp, type Reply, serve, signedInReplies } from './support';
+import { base, exercise, KEY, openApp, prescribed, serve, serveSession, signedInReplies } from './support';
 import type * as Support from './support';
 
 jest.mock('expo-secure-store', () => jest.requireActual<typeof Support>('./support').fakeSecureStore());
@@ -8,95 +8,6 @@ jest.mock('expo-video', () => ({ useVideoPlayer: jest.fn(), VideoView: () => nul
 jest.mock('expo-crypto', () => ({
   randomUUID: () => globalThis.crypto.randomUUID(),
 }));
-
-const exercise = (id: string, name: string, dosage: object = {}) => ({
-  id,
-  exerciseId: id,
-  exerciseVersionId: id,
-  name,
-  instructions: 'Placeholder instructions',
-  precautions: 'Placeholder precautions',
-  isPlaceholder: true,
-  sets: null,
-  repetitions: 1,
-  durationSeconds: null,
-  restSeconds: null,
-  intensity: null,
-  media: null,
-  ...dosage,
-});
-const prescribed = {
-  id: 'planned-1',
-  name: 'Test session',
-  kind: 'session',
-  timesPerDay: 1,
-  weekdays: [1],
-  fromWeek: 1,
-  toWeek: 1,
-  exercises: [exercise('e1', 'Placeholder one'), exercise('e2', 'Placeholder two')],
-};
-
-/** A small stand-in for the API that remembers one session, like the real one does. */
-function serveSession(planned = prescribed) {
-  const results: Record<string, string> = {};
-  let sessionId: string | null = null;
-  let submittedAt: string | null = null;
-  let offline = false;
-  const performed = () => ({
-    id: sessionId,
-    prescribedSessionId: prescribed.id,
-    name: planned.name,
-    kind: 'session',
-    occurrence: 1,
-    difficulty: null,
-    comment: null,
-    programVersionNumber: 1,
-    scheduledOn: '2026-01-05',
-    status: submittedAt ? 'partially_completed' : 'in_progress',
-    startedAt: '2026-01-05T05:00:00Z',
-    submittedAt,
-    exercises: planned.exercises.map(({ id, name }) => ({
-      prescribedExerciseId: id,
-      name,
-      result: results[id] ?? null,
-    })),
-  });
-  const saved =
-    (save: (body: Record<string, string>) => void) =>
-    (body: Record<string, string>): Reply => {
-      if (offline) return 'offline';
-      save(body);
-      return { status: 200, body: performed() };
-    };
-  // The session id is chosen by the app, so its paths are only known once it starts.
-  const replies: Parameters<typeof serve>[0] = {
-    ...signedInReplies,
-    [`${base}/today`]: () => ({
-      status: 200,
-      body: {
-        date: '2026-01-05',
-        program: {
-          name: 'Test program',
-          week: 1,
-          weeks: 1,
-          versionNumber: 1,
-          publishedAt: '2026-01-01T05:00:00Z',
-        },
-        sessions: [{ prescribed: planned, occurrence: 1, performed: sessionId ? performed() : null }],
-      },
-    }),
-    [`${base}/sessions`]: saved((body) => {
-      sessionId = body.id ?? null;
-      replies[`${base}/sessions/${sessionId}/records`] = saved((record) => {
-        results[record.prescribedExerciseId ?? ''] = record.result ?? '';
-      });
-      replies[`${base}/sessions/${sessionId}/submit`] = saved((submit) => {
-        submittedAt = submit.submittedAt ?? null;
-      });
-    }),
-  };
-  return { calls: serve(replies), setOffline: (value: boolean) => void (offline = value) };
-}
 
 const press = async (name: string) => fireEvent.press(await screen.findByRole('button', { name }));
 
@@ -134,29 +45,12 @@ it('records each exercise and finishes only when the patient says so', async () 
   expect(await screen.findByText('Session saved')).toBeTruthy();
   expect(screen.getByText('1 of 2 exercises done')).toBeTruthy();
   expect(count('/submit')).toBe(1);
-  expect(calls.at(-1)?.body).toMatchObject({ difficulty: 'hard', comment: 'Tired' });
+  expect(calls.find(({ path }) => path.endsWith('/submit'))?.body).toMatchObject({
+    difficulty: 'hard',
+    comment: 'Tired',
+  });
   await press('Back to Home');
   expect(await screen.findByText('Partly completed')).toBeTruthy();
-});
-
-it('says when an answer was not saved, and sends the same one again', async () => {
-  const { calls, setOffline } = serveSession();
-  await openApp();
-  await press('Open session');
-  await press('Start session');
-  await screen.findByText('Exercise 1 of 2');
-
-  setOffline(true);
-  await press('Done');
-  expect(await screen.findByText(/That was not saved/)).toBeTruthy();
-  expect(screen.getByText('Exercise 1 of 2')).toBeTruthy();
-
-  setOffline(false);
-  await press('Done');
-  expect(await screen.findByText('Exercise 2 of 2')).toBeTruthy();
-  const records = calls.filter(({ path }) => path.endsWith('/records'));
-  expect(records).toHaveLength(2);
-  expect(records[1]).toEqual(records[0]);
 });
 
 it('continues where the patient left off', async () => {

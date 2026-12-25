@@ -1,6 +1,7 @@
 import type { Me } from '@step-ai/contracts';
 import { apiBaseUrl } from './base-url';
-import { apiClient, credentials } from './client';
+import { withCopy } from '@/offline/cache';
+import { apiClient, credentials, resultOf } from './client';
 
 export type SignInError = 'rejected' | 'tooManyAttempts' | 'notAPatient' | 'unreachable' | 'failed';
 
@@ -45,12 +46,9 @@ export async function revokeToken(token: string): Promise<void> {
   }
 }
 
+/** Who is signed in. Without a connection, who was signed in the last time the server was asked. */
 export async function fetchMe(token: string): Promise<Me | 'signed-out' | 'unreachable'> {
-  try {
-    const { data, response } = await apiClient(token).GET('/api/v1/me');
-    if (data) return data;
-    return response.status === 401 ? 'signed-out' : 'unreachable';
-  } catch {
-    return 'unreachable';
-  }
+  const result = await withCopy('me', resultOf(apiClient(token).GET('/api/v1/me')));
+  if ('data' in result) return result.data;
+  return result.error === 'signedOut' ? 'signed-out' : 'unreachable';
 }

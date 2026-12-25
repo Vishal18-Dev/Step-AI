@@ -5,6 +5,7 @@ import { useTranslation } from 'react-i18next';
 import { fetchProgress } from '@/api/patient-api';
 import { useLoaded } from '@/exercise/use-loaded';
 import { WeekSummary } from '@/exercise/week-summary';
+import { OutboxNotice } from '@/offline/outbox-notice';
 import { usePatientId } from '@/session/session';
 import { Body, Button, Card, Heading, Screen, Title } from '@/ui/components';
 import { addDays, longDay, shortDay } from '@/ui/dates';
@@ -19,7 +20,7 @@ function MyProgress({ patientId }: { patientId: string }) {
   const { t } = useTranslation();
   // Any day of the week shown. Undefined is this week.
   const [weekOf, setWeekOf] = useState<string>();
-  const { data, error, reload } = useLoaded(
+  const { data, savedAt, error, reload } = useLoaded(
     useCallback(() => fetchProgress(patientId, weekOf), [patientId, weekOf]),
   );
   const [first, last] = [data?.days[0]?.date, data?.days[6]?.date];
@@ -27,8 +28,9 @@ function MyProgress({ patientId }: { patientId: string }) {
   return (
     <Screen>
       <Title>{t('tabs.progress')}</Title>
+      <OutboxNotice />
       {!data && !error && <Loading />}
-      <LoadProblem error={error} retry={() => void reload()} />
+      <LoadProblem error={error} savedAt={savedAt} retry={() => void reload()} />
       {data && first && last && (
         <>
           <WeekSummary

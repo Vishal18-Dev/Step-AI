@@ -66,6 +66,7 @@ export const en = {
     continueSnack: 'Continue exercise snack',
   },
   session: {
+    about: '{{name}} on {{day}}',
     earlier: 'This was planned for {{day}}. You can record what you did then.',
     start: 'Start session',
     position: 'Exercise {{number}} of {{total}}',
@@ -87,13 +88,16 @@ export const en = {
     submit: 'Finish session',
     savedTitle: 'Session saved',
     savedBody: 'Your clinician can see it now.',
+    onPhoneTitle: 'Saved on this phone',
+    onPhoneBody:
+      'It has not reached your clinician yet. The app sends it when it is open and has a connection.',
     gone: 'This session is not planned for today.',
-    notSaved: 'That was not saved. Check your internet connection and try again.',
-    outOfDate: 'This session changed since you opened it. Check it and try again.',
+    notSaved: 'That could not be saved on this phone. Please try again.',
   },
   exercise: {
     placeholder: 'This is a placeholder for testing. It is not a real exercise.',
     precautions: 'Precautions',
+    pictureOffline: 'The picture needs an internet connection. It shows: {{description}}',
     gone: 'This exercise is no longer in your program.',
   },
   timer: {
@@ -128,8 +132,13 @@ export const en = {
     call: 'Call {{number}}',
     callFailed: 'This device cannot make the call. Use another phone to call {{number}}.',
     send: 'Send to my clinician',
-    notSent: 'That was not sent. Check your internet connection and try again.',
+    notSaved: 'That could not be saved on this phone. Please try again, or contact your clinician.',
     sentTitle: 'Sent to your clinician',
+    sendingTitle: 'Sending to your clinician…',
+    waitingTitle: 'Not sent yet',
+    waitingBody:
+      'This is saved on your phone, but your clinician cannot see it yet. The app sends it when it is open and has a connection. If you need help before then, call someone.',
+    refusedTitle: 'This was not sent',
   },
   program: {
     starts_one: 'Starts {{day}}, for {{count}} week',
@@ -179,9 +188,24 @@ export const en = {
     partially_completed: 'Partly completed',
     skipped: 'Skipped',
   },
+  outbox: {
+    title: 'What you recorded',
+    allSent: 'Everything has been sent to your clinician.',
+    waiting_one: '{{count}} change is saved on this phone and has not been sent yet.',
+    waiting_other: '{{count}} changes are saved on this phone and have not been sent yet.',
+    retries: 'The app keeps trying while it is open.',
+    sendNow: 'Send now',
+    refused:
+      'Step AI already had a different record, and kept it. These answers from this phone were not added: {{about}}. If that is wrong, tell your clinician.',
+    refusedReport:
+      'Your clinician did not get this discomfort report: {{about}}. Please contact them directly.',
+    dismiss: 'I have read this',
+    signOut: 'If you sign out, this stays on the phone and is sent when you sign in here again.',
+  },
   errors: {
     unreachable: 'We could not reach Step AI. Check your internet connection and try again.',
     failed: 'Something went wrong. Please try again.',
+    showingCopy: 'We could not reach Step AI. This is what your phone saved on {{moment}}.',
   },
   profile: {
     nameIs: 'Name: {{name}}',

@@ -973,6 +973,52 @@
         ]
       }
     },
+    "/api/v1/patients/{patientId}/upcoming": {
+      "get": {
+        "operationId": "Sessions_upcoming",
+        "parameters": [
+          {
+            "name": "patientId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Upcoming"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "tags": [
+          "sessions"
+        ]
+      }
+    },
     "/api/v1/patients/{patientId}/days/{day}": {
       "get": {
         "operationId": "Sessions_day",
@@ -3161,6 +3207,21 @@
           "prescribedExerciseId",
           "name",
           "result"
+        ],
+        "additionalProperties": false
+      },
+      "Upcoming": {
+        "type": "object",
+        "properties": {
+          "days": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Today"
+            }
+          }
+        },
+        "required": [
+          "days"
         ],
         "additionalProperties": false
       },

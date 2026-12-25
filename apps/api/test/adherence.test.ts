@@ -202,3 +202,20 @@ it('shows adherence only to the patient’s own clinician', async () => {
   expect(await overview(clinicianB)).toBeUndefined();
   await h.get(`/patients/${patient.id}/days/${today()}`, otherPatient).expect(404);
 });
+
+it('gives the patient’s phone the next two weeks, the same as asking day by day', async () => {
+  const path = `/patients/${patient.id}`;
+  await record(today(), 'done');
+  const { body } = await h.get(`${path}/upcoming`, patient.token).expect(200);
+  const days = body.days as { date: string; program: { week: number } }[];
+  expect(days.map(({ date }) => date)).toEqual(
+    Array.from({ length: 14 }, (_, index) => addDays(today(), index)),
+  );
+  // The program began ten days ago, so its third week starts in four.
+  expect(days.map(({ program }) => program.week)).toEqual([2, 2, 2, 2, 3, 3, 3, 3, 3, 3, 3, 4, 4, 4]);
+  for (const day of [days[0]!, days[5]!]) {
+    expect((await h.get(`${path}/days/${day.date}`, patient.token).expect(200)).body).toEqual(day);
+  }
+  await h.get(`${path}/upcoming`, otherPatient).expect(404);
+  await h.get(`${path}/upcoming`, clinicianA).expect(403);
+});

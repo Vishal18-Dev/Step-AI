@@ -30,6 +30,12 @@
           "faceIDPermission": false
         }
       ],
+      [
+        "expo-sqlite",
+        {
+          "useSQLCipher": true
+        }
+      ],
       "expo-localization",
       "expo-video"
     ],

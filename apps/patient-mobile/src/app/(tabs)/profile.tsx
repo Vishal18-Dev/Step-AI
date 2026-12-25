@@ -1,4 +1,6 @@
 import { useTranslation } from 'react-i18next';
+import { useOutbox } from '@/offline/outbox';
+import { OutboxNotice } from '@/offline/outbox-notice';
 import { useSession } from '@/session/session';
 import { useSetup } from '@/session/setup';
 import { Body, Button, Card, Heading, Screen, Title } from '@/ui/components';
@@ -8,6 +10,7 @@ export default function ProfileScreen() {
   const { t } = useTranslation();
   const { signOut } = useSession();
   const { state } = useSetup();
+  const { waiting, refused } = useOutbox();
   if (state.status !== 'ready') return null;
   const { onboarding, wording } = state;
 
@@ -24,6 +27,12 @@ export default function ProfileScreen() {
       <Card>
         <Heading>{t('welcome.privacy')}</Heading>
         <WordingSections sections={wording.privacy.sections} isReviewed={wording.isReviewed} />
+      </Card>
+      <Card>
+        <Heading>{t('outbox.title')}</Heading>
+        {waiting.length === 0 && refused.length === 0 && <Body>{t('outbox.allSent')}</Body>}
+        <OutboxNotice />
+        {waiting.length > 0 && <Body>{t('outbox.signOut')}</Body>}
       </Card>
       <Button quiet label={t('profile.signOut')} onPress={() => void signOut()} />
     </Screen>

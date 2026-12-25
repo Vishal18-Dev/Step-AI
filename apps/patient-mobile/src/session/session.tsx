@@ -1,6 +1,7 @@
 import type { Me } from '@step-ai/contracts';
 import { createContext, type PropsWithChildren, use, useCallback, useEffect, useMemo, useState } from 'react';
 import { fetchMe, requestToken, revokeToken, type SignInError } from '@/api/session-api';
+import { forgetCopies } from '@/offline/cache';
 import { tokenStore } from './token-store';
 
 export type SessionState =
@@ -74,6 +75,8 @@ export function SessionProvider({ children }: PropsWithChildren) {
     const token = await tokenStore.read();
     await tokenStore.clear();
     setState({ status: 'signed-out' });
+    // What was not sent yet stays, encrypted, until this patient signs in here again.
+    await forgetCopies().catch(() => undefined);
     if (token) await revokeToken(token);
   }, []);
 

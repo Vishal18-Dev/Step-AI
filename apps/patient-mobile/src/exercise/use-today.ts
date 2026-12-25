@@ -1,35 +1,17 @@
-import type { PerformedSession } from '@step-ai/contracts';
-import { useCallback } from 'react';
+import { useCallback, useMemo } from 'react';
 import { fetchDay } from '@/api/exercise-api';
+import { useOutbox } from '@/offline/outbox';
+import { useSetup } from '@/session/setup';
 import { useLoaded } from './use-loaded';
 
-/** Today's sessions, or those of the day given. */
+/** Today's sessions, or those of the day given, including what is still waiting to be sent. */
 export function useToday(patientId: string, day?: string) {
-  const {
-    data: today,
-    setData,
-    error,
-    reload,
-  } = useLoaded(useCallback(() => fetchDay(patientId, day), [patientId, day]));
-
-  /** Shows what the server just confirmed, without asking for the whole day again. */
-  const updatePerformed = useCallback(
-    (performed: PerformedSession) => {
-      setData(
-        (current) =>
-          current && {
-            ...current,
-            sessions: current.sessions.map((session) =>
-              session.prescribed.id === performed.prescribedSessionId &&
-              session.occurrence === performed.occurrence
-                ? { ...session, performed }
-                : session,
-            ),
-          },
-      );
-    },
-    [setData],
+  const { state } = useSetup();
+  const { upToDate } = useOutbox();
+  const timezone = state.status === 'ready' ? state.onboarding.timezone : 'UTC';
+  const { data, askedAt, ...rest } = useLoaded(
+    useCallback(() => fetchDay(patientId, timezone, day), [patientId, timezone, day]),
   );
-
-  return { today, error, reload, updatePerformed };
+  const today = useMemo(() => data && upToDate(data, askedAt), [data, askedAt, upToDate]);
+  return { today, ...rest };
 }

@@ -1,22 +1,28 @@
 import { useIsFocused } from 'expo-router';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import type { ApiFailure, ApiResult } from '@/api/client';
+import { useOutbox } from '@/offline/outbox';
 import { useSession } from '@/session/session';
 
-/** Something read from the server, read again whenever the screen comes back into view. */
+/**
+ * Something read from the server, read again whenever the screen comes back into view or something was
+ * sent. `savedAt` is set while the server cannot be reached and the phone's own copy is shown.
+ */
 export function useLoaded<T>(fetcher: () => Promise<ApiResult<T>>) {
   const { signOut } = useSession();
-  const [data, setData] = useState<T | null>(null);
+  const { syncs } = useOutbox();
+  const [loaded, setLoaded] = useState<{ data: T; savedAt?: string; askedAt: number } | null>(null);
   const [error, setError] = useState<ApiFailure['error'] | null>(null);
   const latest = useRef(0);
 
   const reload = useCallback(async () => {
     const request = ++latest.current;
+    const askedAt = Date.now();
     const result = await fetcher();
     // A slow reply must not replace what a later request brought back.
     if (request !== latest.current) return;
     if ('data' in result) {
-      setData(result.data);
+      setLoaded({ ...result, askedAt });
       setError(null);
     } else if (result.error === 'signedOut') {
       await signOut();
@@ -29,7 +35,13 @@ export function useLoaded<T>(fetcher: () => Promise<ApiResult<T>>) {
   const isFocused = useIsFocused();
   useEffect(() => {
     if (isFocused) void reload();
-  }, [isFocused, reload]);
+  }, [isFocused, reload, syncs]);
 
-  return { data, setData, error, reload };
+  return {
+    data: loaded?.data ?? null,
+    askedAt: loaded?.askedAt ?? 0,
+    savedAt: loaded?.savedAt,
+    error,
+    reload,
+  };
 }

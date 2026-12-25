@@ -1,14 +1,15 @@
-import type { Difficulty, ExerciseResult, PerformedSession, TodaySession } from '@step-ai/contracts';
+import type { Difficulty, ExerciseResult, TodaySession } from '@step-ai/contracts';
 import { randomUUID } from 'expo-crypto';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import type { ApiResult } from '@/api/client';
-import { recordExercise, startSession, submitSession } from '@/api/exercise-api';
 import { ExerciseGuide } from '@/exercise/exercise-guide';
 import { Timer } from '@/exercise/timer';
 import { useToday } from '@/exercise/use-today';
-import { usePatientId, useSession } from '@/session/session';
+import type { Change } from '@/offline/changes';
+import { useOutbox } from '@/offline/outbox';
+import { OutboxNotice } from '@/offline/outbox-notice';
+import { usePatientId } from '@/session/session';
 import { Body, Button, Card, Choice, ErrorMessage, Heading, Screen, TextField, Title } from '@/ui/components';
 import { longDay } from '@/ui/dates';
 import { Loading, LoadProblem } from '@/ui/loading';
@@ -45,7 +46,7 @@ interface LoadedSessionProps {
 function LoadedSession(props: LoadedSessionProps) {
   const { t } = useTranslation();
   const router = useRouter();
-  const { today, error, reload, updatePerformed } = useToday(props.patientId, props.day);
+  const { today, error, reload } = useToday(props.patientId, props.day);
   const session = today?.sessions.find(
     ({ prescribed, occurrence }) =>
       prescribed.id === props.prescribedSessionId && occurrence === props.occurrence,
@@ -55,12 +56,9 @@ function LoadedSession(props: LoadedSessionProps) {
   if (today && session) {
     return (
       <SessionSteps
-        patientId={props.patientId}
         date={today.date}
         isEarlier={props.day !== undefined}
         session={session}
-        onConfirmed={updatePerformed}
-        onOutOfDate={reload}
         onLeave={goHome}
       />
     );
@@ -76,70 +74,55 @@ function LoadedSession(props: LoadedSessionProps) {
 }
 
 interface StepsProps {
-  patientId: string;
   date: string;
   isEarlier: boolean;
   session: TodaySession;
-  onConfirmed: (performed: PerformedSession) => void;
-  onOutOfDate: () => Promise<void>;
   onLeave: () => void;
 }
 
 /**
- * Moves on only when the server has confirmed what the patient tapped. Nothing here is recorded by
+ * Works the same with and without a connection. Nothing here is recorded by
  * opening a screen, by time passing, or by leaving.
  */
-function SessionSteps({
-  patientId,
-  date,
-  isEarlier,
-  session,
-  onConfirmed,
-  onOutOfDate,
-  onLeave,
-}: StepsProps) {
+function SessionSteps({ date, isEarlier, session, onLeave }: StepsProps) {
   const { t } = useTranslation();
-  const { signOut } = useSession();
+  const { add, waiting } = useOutbox();
   const router = useRouter();
   const { prescribed, occurrence, performed } = session;
   const [working, setWorking] = useState(false);
-  const [error, setError] = useState<'notSaved' | 'outOfDate' | null>(null);
+  const [notSaved, setNotSaved] = useState(false);
   const [changing, setChanging] = useState<string | null>(null);
   const [isStopping, setIsStopping] = useState(false);
   const [difficulty, setDifficulty] = useState<Difficulty | null>(null);
   const [comment, setComment] = useState('');
-  // What was last sent. Trying the same thing again repeats it exactly, so it cannot count twice.
-  const lastSent = useRef<{ action: string; id: string; at: string } | null>(null);
+  const isSaving = useRef(false);
 
-  async function send(
-    action: string,
-    request: (id: string, at: string) => Promise<ApiResult<PerformedSession>>,
-  ): Promise<boolean> {
+  /** Moves on once the answer is safely on the phone. Sending it goes on in the background. */
+  async function save(makeChange: (id: string, at: string) => Change): Promise<boolean> {
+    if (isSaving.current) return false;
+    isSaving.current = true;
     setWorking(true);
-    setError(null);
-    if (lastSent.current?.action !== action) {
-      lastSent.current = { action, id: randomUUID(), at: new Date().toISOString() };
-    }
-    const result = await request(lastSent.current.id, lastSent.current.at);
-    if ('data' in result) {
-      lastSent.current = null;
+    setNotSaved(false);
+    try {
+      await add(makeChange(randomUUID(), new Date().toISOString()));
       setChanging(null);
-      onConfirmed(result.data);
-    } else if (result.error === 'signedOut') {
-      await signOut();
-    } else if (result.error === 'refused') {
-      // Something changed elsewhere, such as this session being started on another phone.
-      lastSent.current = null;
-      setError('outOfDate');
-      await onOutOfDate();
-    } else {
-      setError('notSaved');
+      return true;
+    } catch {
+      setNotSaved(true);
+      return false;
+    } finally {
+      isSaving.current = false;
+      setWorking(false);
     }
-    setWorking(false);
-    return 'data' in result;
   }
 
-  const problem = error && <ErrorMessage>{t(`session.${error}`)}</ErrorMessage>;
+  const about = t('session.about', { name: prescribed.name, day: longDay(date) });
+  const problem = (
+    <>
+      {notSaved && <ErrorMessage>{t('session.notSaved')}</ErrorMessage>}
+      <OutboxNotice isBrief />
+    </>
+  );
 
   if (!performed) {
     return (
@@ -152,15 +135,19 @@ function SessionSteps({
           label={working ? t('common.working') : t('session.start')}
           disabled={working}
           onPress={() =>
-            void send('start', (id, at) =>
-              startSession(patientId, {
+            void save((id, at) => ({
+              kind: 'start',
+              id,
+              about,
+              sessionId: id,
+              body: {
                 id,
                 prescribedSessionId: prescribed.id,
                 scheduledOn: date,
                 occurrence,
                 startedAt: at,
-              }),
-            )
+              },
+            }))
           }
         />
         <Button quiet label={t('session.home')} onPress={onLeave} />
@@ -171,14 +158,13 @@ function SessionSteps({
   const resultOf = (exerciseId: string) =>
     performed.exercises.find((exercise) => exercise.prescribedExerciseId === exerciseId)?.result ?? null;
   const record = (exerciseId: string, result: ExerciseResult) =>
-    send(`${exerciseId}:${result}`, (id, at) =>
-      recordExercise(patientId, performed.id, {
-        id,
-        prescribedExerciseId: exerciseId,
-        result,
-        recordedAt: at,
-      }),
-    );
+    save((id, at) => ({
+      kind: 'record',
+      id,
+      about,
+      sessionId: performed.id,
+      body: { id, prescribedExerciseId: exerciseId, result, recordedAt: at },
+    }));
   const counts = t('session.counts', {
     done: prescribed.exercises.filter(({ id }) => resultOf(id) === 'done').length,
     total: prescribed.exercises.length,
@@ -193,12 +179,14 @@ function SessionSteps({
   );
 
   if (performed.submittedAt) {
+    const isSent = !waiting.some((item) => item.kind !== 'discomfort' && item.sessionId === performed.id);
     return (
       <Screen>
-        <Title>{t('session.savedTitle')}</Title>
+        <Title>{t(isSent ? 'session.savedTitle' : 'session.onPhoneTitle')}</Title>
         <Body>{t(`status.${performed.status}`)}</Body>
         <Body>{counts}</Body>
-        <Body>{t('session.savedBody')}</Body>
+        <Body>{t(isSent ? 'session.savedBody' : 'session.onPhoneBody')}</Body>
+        {isSent && problem}
         <Button label={t('session.home')} onPress={onLeave} />
         {discomfort}
       </Screen>
@@ -207,7 +195,7 @@ function SessionSteps({
 
   if (isStopping) {
     const stop = async () => {
-      // One at a time, so a lost connection leaves the rest unanswered instead of guessed.
+      // One at a time, so a problem leaves the rest unanswered instead of guessed.
       for (const { id } of prescribed.exercises) {
         if (resultOf(id) === null && !(await record(id, 'skipped'))) return;
       }
@@ -308,13 +296,13 @@ function SessionSteps({
         label={working ? t('common.working') : t('session.submit')}
         disabled={working}
         onPress={() =>
-          void send('submit', (_id, at) =>
-            submitSession(patientId, performed.id, {
-              submittedAt: at,
-              difficulty,
-              comment: comment.trim() || null,
-            }),
-          )
+          void save((id, at) => ({
+            kind: 'submit',
+            id,
+            about,
+            sessionId: performed.id,
+            body: { submittedAt: at, difficulty, comment: comment.trim() || null },
+          }))
         }
       />
     </Screen>
