@@ -23,6 +23,9 @@ import { OnboardingController } from './onboarding/onboarding.controller.js';
 import { PatientsModule } from './patients/patients.module.js';
 import { ProgramsController } from './programs/programs.controller.js';
 import { ProgramsService } from './programs/programs.service.js';
+import { AdherenceController } from './sessions/adherence.controller.js';
+import { AdherenceService } from './sessions/adherence.service.js';
+import { DayPlans } from './sessions/day-plans.js';
 import { SessionsController } from './sessions/sessions.controller.js';
 import { SessionsService } from './sessions/sessions.service.js';
 import { WordingController } from './wording/wording.controller.js';
@@ -64,6 +67,7 @@ export class AppModule {
         MediaController,
         ProgramsController,
         SessionsController,
+        AdherenceController,
         OnboardingController,
         DiscomfortController,
         WordingController,
@@ -75,6 +79,8 @@ export class AppModule {
         ExercisesService,
         ProgramsService,
         SessionsService,
+        DayPlans,
+        AdherenceService,
       ],
     };
   }

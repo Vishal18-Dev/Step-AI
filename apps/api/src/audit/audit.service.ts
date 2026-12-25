@@ -4,9 +4,11 @@ import type { Prisma } from '../generated/prisma/client.js';
 
 export type AuditAction =
   | 'auth.session_created'
+  | 'adherence.viewed'
   | 'clinician.listed'
   | 'discomfort.listed'
   | 'discomfort.reported'
+  | 'discomfort.reviewed'
   | 'exercise.approved'
   | 'exercise.retired'
   | 'exercise.restored'

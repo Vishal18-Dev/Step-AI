@@ -1,5 +1,6 @@
 import type { ProgressDay, ProgressItem } from '@step-ai/contracts';
-import { useCallback, useState } from 'react';
+import { useRouter } from 'expo-router';
+import { Fragment, useCallback, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { fetchProgress } from '@/api/patient-api';
 import { useLoaded } from '@/exercise/use-loaded';
@@ -55,18 +56,39 @@ function MyProgress({ patientId }: { patientId: string }) {
 
 function Day({ day, today }: { day: ProgressDay; today: string }) {
   const { t } = useTranslation();
-  const status = (item: ProgressItem) => {
-    if (item.status) return t(`status.${item.status}`);
-    return t(day.date < today ? 'status.notRecorded' : 'status.planned');
-  };
+  const router = useRouter();
+  // Today's sessions are on Home. Earlier ones without a final answer can still be recorded here.
+  const canRecord = (item: ProgressItem) => day.date < today && !item.performed?.submittedAt;
   return (
     <Card>
       <Heading>{day.date === today ? t('home.today') : longDay(day.date)}</Heading>
-      {day.items.map((item, index) => (
-        <Body key={index}>
-          {item.kind === 'snack' ? t('week.snackNamed', { name: item.name }) : item.name}: {status(item)}
-        </Body>
-      ))}
+      {day.items.map((item) => {
+        const name = item.kind === 'snack' ? t('week.snackNamed', { name: item.name }) : item.name;
+        return (
+          <Fragment key={`${item.prescribedSessionId}:${item.occurrence}`}>
+            <Body>
+              {name}: {t(`status.${item.status}`)}
+            </Body>
+            {canRecord(item) && (
+              <Button
+                quiet
+                label={t('week.recordLate')}
+                accessibilityLabel={t('week.recordLateNamed', { name, day: longDay(day.date) })}
+                onPress={() =>
+                  router.push({
+                    pathname: '/session/[sessionId]',
+                    params: {
+                      sessionId: item.prescribedSessionId,
+                      occurrence: item.occurrence,
+                      day: day.date,
+                    },
+                  })
+                }
+              />
+            )}
+          </Fragment>
+        );
+      })}
     </Card>
   );
 }

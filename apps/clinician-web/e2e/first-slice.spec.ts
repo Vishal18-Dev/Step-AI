@@ -110,9 +110,22 @@ test('a clinician adds a patient, assigns a program and sees the session they di
   await phone.dispose();
 
   await page.reload();
-  await expect(page.getByRole('cell', { name: 'Completed' })).toBeVisible();
+  await expect(page.getByRole('cell', { name: 'Completed', exact: true })).toBeVisible();
   await expect(page.getByText('Placeholder exercise: Done')).toBeVisible();
   await expect(page.getByRole('cell', { name: 'Hard “A synthetic comment”' })).toBeVisible();
   await expect(page.getByText('“A synthetic report”')).toBeVisible();
+  await expect(page.getByRole('link', { name: /^Week of/ })).toBeVisible();
+  await expect(page.getByRole('cell', { name: '1 of 1 completed' })).toBeVisible();
+  await page.getByRole('link', { name: 'All patients' }).click();
+  const row = page.getByRole('row', { name: /Test Patient New/ });
+  await expect(row).toContainText('1 of 1 completed');
+  await expect(row).toContainText('1 to review');
+  await row.getByRole('link').click();
+  await page.getByRole('button', { name: 'Mark as reviewed' }).click();
+  await expect(page.getByText(/^Reviewed by Test Clinician B/)).toBeVisible();
+  await page.getByRole('link', { name: /^Week of/ }).click();
+  await expect(page.getByText('Test session: Completed')).toBeVisible();
+  await expect(page.getByText('Test snack 1: Planned').first()).toBeVisible();
+  await page.getByRole('link', { name: 'Test Patient New' }).click();
   await expect(page.getByText('Account: Active')).toBeVisible();
 });

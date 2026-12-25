@@ -75,11 +75,34 @@ const week = (dates: string[]) => ({
     items:
       index === 0
         ? [
-            { name: 'Test session', kind: 'session', occurrence: 1, status: 'partially_completed' },
-            { name: 'Test snack', kind: 'snack', occurrence: 1, status: 'completed' },
+            {
+              name: 'Test session',
+              kind: 'session',
+              occurrence: 1,
+              prescribedSessionId: 'p1',
+              status: 'partially_completed',
+              performed: { ...performedSnack, prescribedSessionId: 'p1' },
+            },
+            {
+              name: 'Test snack',
+              kind: 'snack',
+              occurrence: 1,
+              prescribedSessionId: 'p2',
+              status: 'completed',
+              performed: performedSnack,
+            },
           ]
         : index === 1
-          ? [{ name: 'Test session', kind: 'session', occurrence: 1, status: null }]
+          ? [
+              {
+                name: 'Test session',
+                kind: 'session',
+                occurrence: 1,
+                prescribedSessionId: 'p1',
+                status: 'missed',
+                performed: null,
+              },
+            ]
           : [],
   })),
 });
@@ -168,6 +191,24 @@ it('shows progress by week without calling anything missed', async () => {
   expect(screen.getByText('Test snack (snack): Completed')).toBeTruthy();
   expect(screen.queryByText(/missed/i)).toBeNull();
   expect(screen.queryByRole('button', { name: 'Later week' })).toBeNull();
+});
+
+it('lets the patient record an earlier day late, and says which day it is', async () => {
+  const calls = serve({
+    ...replies,
+    [`${base}/days/2026-01-06`]: ok({ ...today, date: '2026-01-06' }),
+    [`${base}/sessions`]: 'offline',
+  });
+  await openApp();
+  await openTab('Progress');
+  await screen.findByText('Test session: Not recorded');
+  // Sessions with a final answer are not offered again.
+  expect(screen.getAllByText('Record it now')).toHaveLength(1);
+  await press('Record Test session for Tuesday 6 January');
+  expect(await screen.findByText(/This was planned for Tuesday 6 January/)).toBeTruthy();
+  await press('Start session');
+  await screen.findByText(/That was not saved/);
+  expect(calls.at(-1)?.body.scheduledOn).toBe('2026-01-06');
 });
 
 describe('reporting discomfort', () => {

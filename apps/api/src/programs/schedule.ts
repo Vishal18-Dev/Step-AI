@@ -1,4 +1,4 @@
-import { fromDateColumn, toDateColumn } from '../common/dates.js';
+import { addDays, toDateColumn } from '../common/dates.js';
 
 const DAY_MS = 86_400_000;
 
@@ -16,8 +16,7 @@ export function isoWeekday(day: string): number {
 
 /** The seven days, Monday to Sunday, of the week that contains a day. */
 export function weekDays(day: string): string[] {
-  const monday = toDateColumn(day).getTime() - (isoWeekday(day) - 1) * DAY_MS;
-  return Array.from({ length: 7 }, (_, index) => fromDateColumn(new Date(monday + index * DAY_MS)));
+  return Array.from({ length: 7 }, (_, index) => addDays(day, index + 1 - isoWeekday(day)));
 }
 
 export function isPlannedOn(

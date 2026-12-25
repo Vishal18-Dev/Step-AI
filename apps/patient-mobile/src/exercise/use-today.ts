@@ -1,15 +1,16 @@
 import type { PerformedSession } from '@step-ai/contracts';
 import { useCallback } from 'react';
-import { fetchToday } from '@/api/exercise-api';
+import { fetchDay } from '@/api/exercise-api';
 import { useLoaded } from './use-loaded';
 
-export function useToday(patientId: string) {
+/** Today's sessions, or those of the day given. */
+export function useToday(patientId: string, day?: string) {
   const {
     data: today,
     setData,
     error,
     reload,
-  } = useLoaded(useCallback(() => fetchToday(patientId), [patientId]));
+  } = useLoaded(useCallback(() => fetchDay(patientId, day), [patientId, day]));
 
   /** Shows what the server just confirmed, without asking for the whole day again. */
   const updatePerformed = useCallback(

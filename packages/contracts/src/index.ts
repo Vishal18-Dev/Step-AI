@@ -32,3 +32,5 @@ export type Wording = components['schemas']['Wording'];
 export type Onboarding = components['schemas']['Onboarding'];
 export type NewDiscomfortReport = components['schemas']['NewDiscomfortReport'];
 export type DiscomfortReport = components['schemas']['DiscomfortReport'];
+export type Tally = components['schemas']['Tally'];
+export type Adherence = components['schemas']['Adherence'];

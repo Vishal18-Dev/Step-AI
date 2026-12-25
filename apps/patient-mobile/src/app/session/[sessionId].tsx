@@ -10,28 +10,42 @@ import { Timer } from '@/exercise/timer';
 import { useToday } from '@/exercise/use-today';
 import { usePatientId, useSession } from '@/session/session';
 import { Body, Button, Card, Choice, ErrorMessage, Heading, Screen, TextField, Title } from '@/ui/components';
+import { longDay } from '@/ui/dates';
 import { Loading, LoadProblem } from '@/ui/loading';
 
 const DIFFICULTIES: Difficulty[] = ['easy', 'manageable', 'hard'];
 
 export default function SessionScreen() {
   const patientId = usePatientId();
-  const { sessionId, occurrence } = useLocalSearchParams<{ sessionId: string; occurrence?: string }>();
+  const { sessionId, occurrence, day } = useLocalSearchParams<{
+    sessionId: string;
+    occurrence?: string;
+    day?: string;
+  }>();
   return (
     patientId && (
       <LoadedSession
         patientId={patientId}
         prescribedSessionId={sessionId}
         occurrence={Number(occurrence ?? 1)}
+        day={day}
       />
     )
   );
 }
 
-function LoadedSession(props: { patientId: string; prescribedSessionId: string; occurrence: number }) {
+interface LoadedSessionProps {
+  patientId: string;
+  prescribedSessionId: string;
+  occurrence: number;
+  /** Given when recording an earlier day. */
+  day?: string;
+}
+
+function LoadedSession(props: LoadedSessionProps) {
   const { t } = useTranslation();
   const router = useRouter();
-  const { today, error, reload, updatePerformed } = useToday(props.patientId);
+  const { today, error, reload, updatePerformed } = useToday(props.patientId, props.day);
   const session = today?.sessions.find(
     ({ prescribed, occurrence }) =>
       prescribed.id === props.prescribedSessionId && occurrence === props.occurrence,
@@ -43,6 +57,7 @@ function LoadedSession(props: { patientId: string; prescribedSessionId: string; 
       <SessionSteps
         patientId={props.patientId}
         date={today.date}
+        isEarlier={props.day !== undefined}
         session={session}
         onConfirmed={updatePerformed}
         onOutOfDate={reload}
@@ -63,6 +78,7 @@ function LoadedSession(props: { patientId: string; prescribedSessionId: string; 
 interface StepsProps {
   patientId: string;
   date: string;
+  isEarlier: boolean;
   session: TodaySession;
   onConfirmed: (performed: PerformedSession) => void;
   onOutOfDate: () => Promise<void>;
@@ -73,7 +89,15 @@ interface StepsProps {
  * Moves on only when the server has confirmed what the patient tapped. Nothing here is recorded by
  * opening a screen, by time passing, or by leaving.
  */
-function SessionSteps({ patientId, date, session, onConfirmed, onOutOfDate, onLeave }: StepsProps) {
+function SessionSteps({
+  patientId,
+  date,
+  isEarlier,
+  session,
+  onConfirmed,
+  onOutOfDate,
+  onLeave,
+}: StepsProps) {
   const { t } = useTranslation();
   const { signOut } = useSession();
   const router = useRouter();
@@ -121,6 +145,7 @@ function SessionSteps({ patientId, date, session, onConfirmed, onOutOfDate, onLe
     return (
       <Screen>
         <Title>{prescribed.name}</Title>
+        {isEarlier && <Body>{t('session.earlier', { day: longDay(date) })}</Body>}
         <Body>{t('home.exerciseCount', { count: prescribed.exercises.length })}</Body>
         {problem}
         <Button

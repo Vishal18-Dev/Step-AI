@@ -14,8 +14,6 @@ import {
   type PerformedSessionPage,
   performedSessionPageSchema,
   performedSessionSchema,
-  type Progress,
-  progressSchema,
   type RecordExercise,
   recordExerciseSchema,
   type StartSession,
@@ -27,7 +25,6 @@ import {
 } from './session.schemas.js';
 import { SessionsService } from './sessions.service.js';
 
-const progressQuerySchema = z.object({ weekOf: isoDateSchema.optional() });
 const Id = (name: string) => Param(name, new ZodPipe(z.uuid()));
 
 /** Only patients can record activity. Clinicians can read it. */
@@ -45,25 +42,21 @@ export class SessionsController {
     @Id('patientId') patientId: string,
     @Req() request: Request,
   ): Promise<Today> {
-    return this.sessions.today(principal, patientId, requestIdOf(request));
+    return this.sessions.day(principal, patientId, undefined, requestIdOf(request));
   }
 
-  @Get('progress')
-  @AllowRoles('clinician', 'patient')
-  @ApiQuery({
-    name: 'weekOf',
-    required: false,
-    description: 'Any day of the week to show. The current week if left out.',
-    schema: { type: 'string', format: 'date' },
-  })
-  @ApiReturns(progressSchema)
-  progress(
+  /** An earlier day, so that a session can still be recorded after it. */
+  @Get('days/:day')
+  @AllowRoles('patient')
+  @ApiParam({ name: 'day', schema: { type: 'string', format: 'date' } })
+  @ApiReturns(todaySchema)
+  day(
     @CurrentPrincipal() principal: Principal,
     @Id('patientId') patientId: string,
-    @Query(new ZodPipe(progressQuerySchema)) { weekOf }: z.infer<typeof progressQuerySchema>,
+    @Param('day', new ZodPipe(isoDateSchema)) day: string,
     @Req() request: Request,
-  ): Promise<Progress> {
-    return this.sessions.progress(principal, patientId, weekOf, requestIdOf(request));
+  ): Promise<Today> {
+    return this.sessions.day(principal, patientId, day, requestIdOf(request));
   }
 
   @Get('sessions')

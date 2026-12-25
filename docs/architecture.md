@@ -42,7 +42,9 @@ A clinician creates a patient, then an invitation code to hand over. The code is
 
 An **exercise snack** is a short prescribed session that can be done several times a day. It is recorded like any other and shown apart from sessions.
 
-A past day follows the version that was assigned then, so changing a program never rewrites progress. The app says "Not recorded" for a planned session with no record. What counts as missed is not decided there.
+A past day follows the version that was assigned then, so changing a program never rewrites progress. **Missed is worked out, never stored.** A planned session with no record counts as missed once its day has ended. `MISSED_AFTER_DAYS` in `session-status.ts` is the one place to allow more time. Patients can still record an earlier day from Progress. The session then takes its real status, and clinicians see the day it was recorded. Nothing counts as missed from before the patient had an account. The patient app says "Not recorded" instead of missed.
+
+**Clinicians see counts, never a score.** What is good enough is for them to judge.
 
 **Timers only show time.** They record nothing, also when they reach zero. Stopping early records the unanswered exercises as skipped, but only after the patient confirms it.
 
@@ -53,7 +55,7 @@ The one placeholder exercise has had no clinical review, and can be prescribed o
 The privacy notice and everything the app says about discomfort live in `apps/api/src/wording/wording.ts`. They are placeholders, and the API does not start with them unless `ALLOW_PLACEHOLDER_CONTENT` is on. Nobody on the development team may write the real text.
 
 - **A patient accepts the privacy notice before seeing any exercise.** The version and time are stored. A new version asks everyone again.
-- **A discomfort report is passed on, never judged.** The app shows the approved wording, stores the words the patient chose, and gives no advice of its own. It says that nobody is alerted right away, because the clinician sees reports only when they open the patient's page.
+- **A discomfort report is passed on, never judged.** The app shows the approved wording, stores the words the patient chose, and gives no advice of its own. It says that nobody is alerted right away, because clinicians see reports only when they use the website. Marking a report as reviewed stores who did it first, and when.
 
 ## Exercise library
 
@@ -81,6 +83,7 @@ Every API error outside the sign-in routes has the shape `{ error: { code, messa
 - **Database roles.** In production, the API should connect as a role that does not own the tables, so that it cannot remove the audit trigger.
 - **Who may approve exercises.** The permission is set in the database until there are screens for managing staff accounts.
 - **Wording and first sign-in.** The privacy notice, the discomfort choices and message, and what else a patient must fill in.
+- **When a session counts as missed.** The clinical lead has not confirmed the rule above.
 - **Unused uploads** are not cleaned up yet.
 - **Media hosting.** The bucket must be private and allow browser uploads (CORS `PUT`) from the website's address.
 - **App store identifiers** for Android and iOS.

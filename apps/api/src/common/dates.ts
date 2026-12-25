@@ -9,6 +9,10 @@ export const isoMomentSchema = z.iso.datetime({ offset: true });
 export const toDateColumn = (day: string): Date => new Date(`${day}T00:00:00.000Z`);
 export const fromDateColumn = (value: Date): string => value.toISOString().slice(0, 10);
 
+const DAY_MS = 86_400_000;
+export const addDays = (day: string, days: number): string =>
+  fromDateColumn(new Date(toDateColumn(day).getTime() + days * DAY_MS));
+
 export const timezoneSchema = z.string().refine(isTimezone, 'is not a known timezone');
 
 function isTimezone(name: string): boolean {

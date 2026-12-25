@@ -156,6 +156,7 @@ model ClinicianProfile {
   programVersions   ProgramVersion[]
   exercisesWritten  ExerciseVersion[]   @relation("writtenBy")
   exercisesApproved ExerciseVersion[]   @relation("approvedBy")
+  discomfortReviews DiscomfortReview[]
 
   @@map("clinician_profiles")
 }
@@ -442,11 +443,24 @@ model DiscomfortReport {
   reportedAt DateTime @map("reported_at") @db.Timestamptz(3)
   receivedAt DateTime @default(now()) @map("received_at") @db.Timestamptz(3)
 
-  patient PatientProfile   @relation(fields: [patientId], references: [id], onDelete: Restrict)
-  session ExerciseSession? @relation(fields: [sessionId], references: [id], onDelete: Restrict)
+  patient PatientProfile    @relation(fields: [patientId], references: [id], onDelete: Restrict)
+  session ExerciseSession?  @relation(fields: [sessionId], references: [id], onDelete: Restrict)
+  review  DiscomfortReview?
 
   @@index([patientId, receivedAt])
   @@map("discomfort_reports")
+}
+
+/// The clinician who first said they had read a report. Append-only, and apart from the report itself.
+model DiscomfortReview {
+  reportId     String   @id @map("report_id") @db.Uuid
+  reviewedById String   @map("reviewed_by_id") @db.Uuid
+  reviewedAt   DateTime @default(now()) @map("reviewed_at") @db.Timestamptz(3)
+
+  report     DiscomfortReport @relation(fields: [reportId], references: [id], onDelete: Restrict)
+  reviewedBy ClinicianProfile @relation(fields: [reviewedById], references: [id], onDelete: Restrict)
+
+  @@map("discomfort_reviews")
 }
 
 /// Which version of the privacy notice a patient accepted, and when. Append-only.

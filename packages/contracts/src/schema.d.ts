@@ -308,14 +308,14 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/api/v1/patients/{patientId}/progress": {
+    "/api/v1/patients/{patientId}/days/{day}": {
         parameters: {
             query?: never;
             header?: never;
             path?: never;
             cookie?: never;
         };
-        get: operations["Sessions_progress"];
+        get: operations["Sessions_day"];
         put?: never;
         post?: never;
         delete?: never;
@@ -372,6 +372,54 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/patient-overview": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["Adherence_overview"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/patients/{patientId}/adherence": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["Adherence_weekly"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/patients/{patientId}/progress": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["Adherence_progress"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/patients/{patientId}/onboarding": {
         parameters: {
             query?: never;
@@ -414,6 +462,22 @@ export interface paths {
         get: operations["Discomfort_list"];
         put?: never;
         post: operations["Discomfort_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/patients/{patientId}/discomfort-reports/{reportId}/review": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["Discomfort_review"];
         delete?: never;
         options?: never;
         head?: never;
@@ -777,29 +841,6 @@ export interface components {
             /** @enum {string|null} */
             result: "done" | "partly_done" | "skipped" | null;
         };
-        Progress: {
-            /** Format: date */
-            today: string;
-            /** @description Seven days, starting on Monday */
-            days: components["schemas"]["ProgressDay"][];
-        };
-        ProgressDay: {
-            /** Format: date */
-            date: string;
-            items: components["schemas"]["ProgressItem"][];
-        };
-        ProgressItem: {
-            name: string;
-            /** @enum {string} */
-            kind: "session" | "snack";
-            /** @description Which of the day's times this is, counting from 1. Always 1 except for snacks. */
-            occurrence: number;
-            /**
-             * @description Null when nothing was recorded. Whether that counts as missed is not decided here.
-             * @enum {string|null}
-             */
-            status: "in_progress" | "completed" | "partially_completed" | "skipped" | null;
-        };
         PerformedSessionPage: {
             items: components["schemas"]["PerformedSession"][];
             /** Format: uuid */
@@ -843,6 +884,72 @@ export interface components {
             difficulty: "easy" | "manageable" | "hard" | null;
             comment: string | null;
         };
+        PatientOverviewPage: {
+            items: components["schemas"]["PatientOverview"][];
+            /** Format: uuid */
+            nextCursor: string | null;
+        };
+        PatientOverview: {
+            /** Format: uuid */
+            id: string;
+            displayName: string;
+            /** @description IANA timezone name */
+            timezone: string;
+            /**
+             * @description How far the patient has got with creating their account
+             * @enum {string}
+             */
+            account: "active" | "invited" | "invitation_expired" | "not_invited";
+            /** @description Sessions only, up to and including today */
+            lastSevenDays: components["schemas"]["Tally"];
+            unreviewedReports: number;
+        };
+        /** @description Leaves out what is planned and can still be recorded in time */
+        Tally: {
+            /** @description Everything below added up */
+            due: number;
+            completed: number;
+            partially_completed: number;
+            skipped: number;
+            in_progress: number;
+            missed: number;
+        };
+        Adherence: {
+            /** Format: date */
+            today: string;
+            missedAfterDays: number;
+            /** @description Newest first, from the first week that had something planned */
+            weeks: components["schemas"]["AdherenceWeek"][];
+        };
+        AdherenceWeek: {
+            /** Format: date */
+            startsOn: string;
+            session: components["schemas"]["Tally"];
+            snack: components["schemas"]["Tally"];
+        };
+        Progress: {
+            /** Format: date */
+            today: string;
+            /** @description Seven days, starting on Monday */
+            days: components["schemas"]["ProgressDay"][];
+        };
+        ProgressDay: {
+            /** Format: date */
+            date: string;
+            items: components["schemas"]["ProgressItem"][];
+        };
+        ProgressItem: {
+            name: string;
+            /** @enum {string} */
+            kind: "session" | "snack";
+            /** @description Which of the day's times this is, counting from 1. Always 1 except for snacks. */
+            occurrence: number;
+            /** Format: uuid */
+            prescribedSessionId: string;
+            /** @enum {string} */
+            status: "planned" | "in_progress" | "completed" | "partially_completed" | "skipped" | "missed";
+            performed: components["schemas"]["PerformedSession"] | null;
+        };
         Onboarding: {
             /** @description Whether they accepted the current privacy notice */
             privacyAccepted: boolean;
@@ -878,6 +985,11 @@ export interface components {
             comment: string | null;
             /** Format: date-time */
             reportedAt: string;
+            review: {
+                by: string;
+                /** Format: date-time */
+                at: string;
+            } | null;
         };
         DiscomfortReportPage: {
             items: components["schemas"]["DiscomfortReport"][];
@@ -1574,15 +1686,13 @@ export interface operations {
             };
         };
     };
-    Sessions_progress: {
+    Sessions_day: {
         parameters: {
-            query?: {
-                /** @description Any day of the week to show. The current week if left out. */
-                weekOf?: string;
-            };
+            query?: never;
             header?: never;
             path: {
                 patientId: string;
+                day: string;
             };
             cookie?: never;
         };
@@ -1593,7 +1703,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["Progress"];
+                    "application/json": components["schemas"]["Today"];
                 };
             };
             /** @description Error */
@@ -1744,6 +1854,102 @@ export interface operations {
             };
         };
     };
+    Adherence_overview: {
+        parameters: {
+            query?: {
+                /** @description Part of the name */
+                search?: string;
+                cursor?: string;
+                limit?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PatientOverviewPage"];
+                };
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    Adherence_weekly: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                patientId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Adherence"];
+                };
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    Adherence_progress: {
+        parameters: {
+            query?: {
+                /** @description Any day of the week to show. The current week if left out. */
+                weekOf?: string;
+            };
+            header?: never;
+            path: {
+                patientId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Progress"];
+                };
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
     Onboarding_get: {
         parameters: {
             query?: never;
@@ -1855,6 +2061,37 @@ export interface operations {
                 "application/json": components["schemas"]["NewDiscomfortReport"];
             };
         };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DiscomfortReport"];
+                };
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    Discomfort_review: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                patientId: string;
+                reportId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
         responses: {
             200: {
                 headers: {
