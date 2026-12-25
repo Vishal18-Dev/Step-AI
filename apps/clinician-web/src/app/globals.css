@@ -62,8 +62,10 @@ button.quiet {
   color: var(--ink);
 }
 
+/* The minimums of 0 let fields shrink, or they push the page wider than a phone. */
 label {
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   gap: 0.25rem;
   margin-bottom: 1rem;
   font-weight: 600;
@@ -229,6 +231,7 @@ a {
 }
 
 fieldset {
+  min-width: 0;
   margin: 0 0 1rem;
   padding: 1rem;
   border: 1px solid var(--line);
@@ -339,6 +342,7 @@ dd {
 
 .content form.search label {
   flex: 1;
+  min-width: 0;
   margin: 0;
 }
 

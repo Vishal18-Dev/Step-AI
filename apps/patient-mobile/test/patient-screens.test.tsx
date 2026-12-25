@@ -182,7 +182,7 @@ it('shows the program and each exercise, with words for the picture', async () =
   expect(screen.getAllByText('Weeks 1 to 4')).toHaveLength(2);
   expect(screen.getByText('Exercise snack, 2 times a day')).toBeTruthy();
 
-  await fireEvent.press(screen.getAllByRole('button', { name: 'Exercise 1: Placeholder one' })[0]!);
+  await fireEvent.press(screen.getAllByRole('button', { name: '1. Placeholder one' })[0]!);
   expect(await screen.findByLabelText('Placeholder picture of a chair')).toBeTruthy();
   expect(screen.queryByText('Precautions')).toBeNull();
 });
@@ -209,7 +209,7 @@ it('lets the patient record an earlier day late, and says which day it is', asyn
   await screen.findByText('Test session: Not recorded');
   // Sessions with a final answer are not offered again.
   expect(screen.getAllByText('Record it now')).toHaveLength(1);
-  await press('Record Test session for Tuesday 6 January');
+  await press('Record it now: Test session, Tuesday 6 January');
   expect(await screen.findByText(/This was planned for Tuesday 6 January/)).toBeTruthy();
   await press('Start session');
   expect(await screen.findByText('Exercise 1 of 1')).toBeTruthy();

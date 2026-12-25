@@ -34,6 +34,8 @@ export default async function PatientPage({ params }: PageProps<'/patients/[pati
         {t('patient.timezone')}: {patient.timezone}
         <br />
         {t('patient.account')}: {t(`account.${patient.account}`)}
+        <br />
+        <Link href={`/patients/${patient.id}/edit`}>{t('patient.edit')}</Link>
       </p>
 
       {patient.account !== 'active' && (

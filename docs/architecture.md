@@ -23,6 +23,8 @@ Better Auth runs inside the API at `/api/v1/auth`. There is no open registration
 
 A clinician creates a patient, then an invitation code to hand over. The code is random, works once, expires after 7 days, and stops working when a new one is made. Only a keyed hash of it is stored, so it can be shown only when it is created. Expired, used, replaced and made-up codes all fail with the same answer.
 
+A clinician can correct their patient's name and timezone. A new timezone applies from then on, and recorded days keep their dates.
+
 ## Programs and sessions
 
 1. **Published means locked.** Changing a program publishes a new version. Database triggers reject edits to a published version, its sessions and its exercises, and to approved exercise text.
@@ -94,7 +96,7 @@ Photos and videos live in a private S3-compatible bucket, never in the database.
 
 ## Audit log
 
-`audit_logs` records who signed in, who opened or changed patient records, and refused attempts. A database trigger rejects updates and deletes. Entries hold ids only, never names or clinical details. A read of patient data fails if its audit entry cannot be written.
+`audit_logs` records who signed in, who opened or changed patient records, and refused attempts. A database trigger rejects updates and deletes. In production the API connects with a role that doesn't own the tables (`prisma/runtime-role.sql`), so it can't remove the triggers. The API tests run with that role too. Entries hold ids only, never names or clinical details. A read of patient data fails if its audit entry cannot be written.
 
 ## Errors and logs
 
@@ -102,12 +104,11 @@ Every API error outside the sign-in routes has the shape `{ error: { code, messa
 
 ## Not decided yet
 
-- **Hosting.** The load balancer must set the header named in `CLIENT_IP_HEADER` itself and discard any value the caller sent, or sign-in limits can be avoided.
-- **Database roles.** In production, the API should connect as a role that does not own the tables, so that it cannot remove the audit trigger.
-- **Approving exercises.** One clinical lead approves for now. The permission is set in the database until there are screens for managing staff accounts.
+- **Hosting.** `deployment.md` says what it must offer.
+- **Deleting a patient's records.** The triggers refuse it. It needs a decision on what must be kept, and for how long.
+- **Screens for managing staff.** One clinical lead approves exercises for now. Accounts and that permission are managed with commands (`pnpm accounts`).
 - **Review of the wording.** The clinic's name and contact person are still missing from the privacy notice, and it exists only in English. Patients take back their agreement through the contact person, because the app has no button for it.
 - **First sign-in.** It asks for nothing beyond the privacy notice, because nothing in Step AI uses more. A readiness questionnaire would be the clinical lead's choice.
 - **Unused uploads** are not cleaned up yet.
-- **Media hosting.** The bucket must be private and allow browser uploads (CORS `PUT`) from the website's address.
 - **App store identifiers** for Android and iOS.
-- **Password reset.** It needs a way to reach people, which depends on the invitation channel.
+- **Resetting your own password.** It needs a way to reach people, which depends on the invitation channel. Until then the clinic does it with a command.

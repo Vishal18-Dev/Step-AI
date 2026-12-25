@@ -65,17 +65,20 @@
     "invitation_expired": "Invitation expired",
     "not_invited": "Not invited"
   },
-  "newPatient": {
-    "title": "Add a patient",
+  "patientForm": {
+    "addTitle": "Add a patient",
+    "editTitle": "Correct details for {name}",
     "name": "Name",
     "timezone": "Timezone",
     "timezoneHelp": "Decides which day each session belongs to.",
-    "submit": "Add patient"
+    "add": "Add patient",
+    "save": "Save changes"
   },
   "patient": {
     "back": "All patients",
     "timezone": "Timezone",
-    "account": "Account"
+    "account": "Account",
+    "edit": "Correct name or timezone"
   },
   "invitation": {
     "title": "Invitation",

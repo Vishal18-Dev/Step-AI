@@ -3,6 +3,11 @@ import { PrismaService } from '../database/prisma.service.js';
 import type { Prisma } from '../generated/prisma/client.js';
 
 export type AuditAction =
+  | 'account.created'
+  | 'account.deactivated'
+  | 'account.reactivated'
+  | 'account.sign_in_reset'
+  | 'account.approver_changed'
   | 'auth.session_created'
   | 'adherence.viewed'
   | 'clinician.listed'
@@ -15,8 +20,11 @@ export type AuditAction =
   | 'invitation.created'
   | 'invitation.used'
   | 'patient.access_denied'
+  | 'patient.corrected'
   | 'patient.created'
+  | 'patient.exported'
   | 'patient.listed'
+  | 'patient.transferred'
   | 'patient.viewed'
   | 'privacy.accepted'
   | 'program.published'
@@ -28,8 +36,9 @@ export type AuditAction =
 
 export interface AuditEntry {
   action: AuditAction;
-  actorUserId: string;
-  targetType?: 'patient' | 'exercise';
+  /** Missing when an operator ran a command on the server. */
+  actorUserId?: string;
+  targetType?: 'patient' | 'exercise' | 'user';
   targetId?: string;
   requestId?: string;
 }
