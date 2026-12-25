@@ -11,7 +11,7 @@ export default async function ProgramPage({ params }: PageProps<'/patients/[pati
   const [patient, { program }, exercises] = await Promise.all([
     api.GET('/api/v1/patients/{patientId}', { params: { path } }).then(required),
     api.GET('/api/v1/patients/{patientId}/program', { params: { path } }).then(required),
-    api.GET('/api/v1/exercises').then(required),
+    api.GET('/api/v1/exercises/prescribable').then(required),
   ]);
   const t = await getTranslations('programForm');
 

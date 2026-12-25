@@ -1,23 +1,7 @@
 import { randomUUID } from 'node:crypto';
-import { type APIRequestContext, expect, type Page, test } from '@playwright/test';
+import { type APIRequestContext, expect, test } from '@playwright/test';
 import type { PerformedSession, Today } from '@step-ai/contracts';
-import { generateSync } from 'otplib';
-
-const password = process.env.SEED_PASSWORD ?? '';
-
-async function signInAsClinicianB(page: Page) {
-  await page.goto('/sign-in');
-  await page.getByLabel('Email').fill('clinician.b@step-ai.example');
-  await page.getByLabel('Password').fill(password);
-  await page.getByRole('button', { name: 'Sign in' }).click();
-  await page.getByRole('heading', { name: 'Set up your authenticator app' }).waitFor();
-  await page.getByLabel('Password').fill(password);
-  await page.getByRole('button', { name: 'Continue' }).click();
-  const secret = await page.locator('p code').innerText();
-  await page.getByLabel('6-digit code').fill(generateSync({ secret }));
-  await page.getByRole('button', { name: 'Turn on and continue' }).click();
-  await page.getByRole('heading', { name: 'Your patients' }).waitFor();
-}
+import { password, setUpAuthenticator, signIn } from './support';
 
 /** Sends what the patient app sends. The app's own screens have their own tests. */
 async function exerciseOnThePhone(request: APIRequestContext, code: string) {
@@ -56,7 +40,7 @@ async function exerciseOnThePhone(request: APIRequestContext, code: string) {
 
 test.use({
   timezoneId: 'Asia/Kolkata',
-  // Sign-in attempts are limited by address, and the tests in the other file run at the same time.
+  // Sign-in attempts are limited by address, and the tests in the other files run at the same time.
   extraHTTPHeaders: { 'x-forwarded-for': '192.0.2.2' },
 });
 
@@ -65,7 +49,8 @@ test('a clinician adds a patient, assigns a program and sees the session they di
   playwright,
   baseURL,
 }) => {
-  await signInAsClinicianB(page);
+  await signIn(page, 'clinician.b@step-ai.example');
+  await setUpAuthenticator(page);
   await page.getByRole('link', { name: 'Add patient' }).click();
   await page.getByLabel('Name', { exact: true }).fill('Test Patient New');
   await page.getByRole('button', { name: 'Add patient' }).click();

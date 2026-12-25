@@ -73,6 +73,7 @@ export const prescribedSessionSchema = z
           id: z.uuid(),
           name: z.string(),
           instructions: z.string(),
+          precautions: z.string().nullable(),
           isPlaceholder: z.boolean(),
           sets: z.number().int().nullable(),
           repetitions: z.number().int().nullable(),

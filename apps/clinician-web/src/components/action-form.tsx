@@ -84,3 +84,23 @@ export function Field({
     </label>
   );
 }
+
+interface TextAreaFieldProps {
+  label: string;
+  name: string;
+  rows: number;
+  maxLength: number;
+  required?: boolean;
+  defaultValue?: string;
+  help?: string;
+}
+
+export function TextAreaField({ label, required = true, help, ...input }: TextAreaFieldProps) {
+  return (
+    <label>
+      {label}
+      {help && <span className="help">{help}</span>}
+      <textarea required={required} {...input} />
+    </label>
+  );
+}

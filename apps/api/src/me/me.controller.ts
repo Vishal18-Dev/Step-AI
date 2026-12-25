@@ -12,6 +12,7 @@ const meSchema = z
     role: z.enum(Role),
     patientId: z.uuid().nullable(),
     clinicianId: z.uuid().nullable(),
+    canApproveExercises: z.boolean(),
     twoFactorSetupRequired: z.boolean(),
   })
   .meta({ id: 'Me' });
@@ -28,6 +29,7 @@ export class MeController {
       role: principal.role,
       patientId: principal.patientId,
       clinicianId: principal.clinicianId,
+      canApproveExercises: principal.canApproveExercises,
       twoFactorSetupRequired: principal.role !== 'patient' && !principal.twoFactorEnabled,
     };
   }

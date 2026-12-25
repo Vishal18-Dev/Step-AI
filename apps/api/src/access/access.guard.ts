@@ -63,7 +63,7 @@ export class AccessGuard implements CanActivate {
         role: true,
         twoFactorEnabled: true,
         patientProfile: { select: { id: true } },
-        clinicianProfile: { select: { id: true } },
+        clinicianProfile: { select: { id: true, canApproveExercises: true } },
       },
     });
     if (!user) return null;
@@ -75,6 +75,7 @@ export class AccessGuard implements CanActivate {
       twoFactorEnabled: user.twoFactorEnabled,
       patientId: user.patientProfile?.id ?? null,
       clinicianId: user.clinicianProfile?.id ?? null,
+      canApproveExercises: user.clinicianProfile?.canApproveExercises ?? false,
     };
   }
 }

@@ -1,6 +1,7 @@
 import { randomBytes } from 'node:crypto';
 import { loadEnv } from '../config/env.js';
 import { PrismaService } from '../database/prisma.service.js';
+import { MediaStorage } from '../media/media-storage.js';
 import { createSyntheticData, SYNTHETIC } from './synthetic-data.js';
 
 const env = loadEnv();
@@ -15,6 +16,7 @@ try {
   }
   // A new password every time, so there is no shared default to leak into a real environment.
   const password = randomBytes(12).toString('base64url');
+  await new MediaStorage(env).createBucketIfMissing();
   await createSyntheticData(prisma, password);
   console.log(`Created synthetic accounts, all with the password: ${password}`);
   for (const { email } of Object.values(SYNTHETIC)) console.log(`  ${email}`);

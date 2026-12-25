@@ -1,3 +1,4 @@
+import Link from 'next/link';
 import { useTranslations } from 'next-intl';
 import type { ReactNode } from 'react';
 import { SignOutButton } from './sign-out-button';
@@ -18,6 +19,10 @@ export function DashboardPage({ signedInAs, title, action, children }: Props) {
         <p>
           <strong>{t('name')}</strong> · {signedInAs}
         </p>
+        <nav aria-label={t('sections')}>
+          <Link href="/patients">{t('patients')}</Link>
+          <Link href="/exercises">{t('exercises')}</Link>
+        </nav>
         <SignOutButton />
       </header>
       <main className="content">

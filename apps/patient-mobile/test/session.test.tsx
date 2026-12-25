@@ -13,6 +13,7 @@ const exercise = (id: string, name: string) => ({
   id,
   name,
   instructions: 'Placeholder instructions',
+  precautions: 'Placeholder precautions',
   isPlaceholder: true,
   sets: null,
   repetitions: 1,
@@ -99,6 +100,7 @@ it('records each exercise and finishes only when the patient says so', async () 
   await press('Start session');
   expect(await screen.findByText('Exercise 1 of 2')).toBeTruthy();
   expect(screen.getByText('1 repetition')).toBeTruthy();
+  expect(screen.getByText('Placeholder precautions')).toBeTruthy();
   expect(screen.queryByText(/set/)).toBeNull();
   await press('Done');
   expect(await screen.findByText('Exercise 2 of 2')).toBeTruthy();

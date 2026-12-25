@@ -13,6 +13,11 @@ const app = await createApp({
   WEB_ORIGIN: 'http://localhost:3000',
   CORS_ORIGINS: [],
   ALLOW_PLACEHOLDER_EXERCISES: false,
+  MEDIA_ENDPOINT: 'http://localhost:7070',
+  MEDIA_REGION: 'us-east-1',
+  MEDIA_BUCKET: 'exercise-media',
+  MEDIA_ACCESS_KEY: 'unused',
+  MEDIA_SECRET_KEY: 'unused',
   CLIENT_IP_HEADER: 'x-forwarded-for',
 });
 const target = new URL('../../../../packages/contracts/openapi.json', import.meta.url);
