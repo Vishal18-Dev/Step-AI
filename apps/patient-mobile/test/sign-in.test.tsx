@@ -1,54 +1,12 @@
 import { act, fireEvent, screen, waitFor } from '@testing-library/react-native';
 import * as SecureStore from 'expo-secure-store';
-import { renderRouter } from 'expo-router/testing-library';
+import { KEY, openApp, patient, serve } from './support';
+import type * as Support from './support';
 
-jest.mock('expo-secure-store', () => {
-  const values = new Map<string, string>();
-  return {
-    WHEN_UNLOCKED_THIS_DEVICE_ONLY: 1,
-    getItemAsync: jest.fn(async (key: string) => values.get(key) ?? null),
-    setItemAsync: jest.fn(async (key: string, value: string) => void values.set(key, value)),
-    deleteItemAsync: jest.fn(async (key: string) => void values.delete(key)),
-  };
-});
+jest.mock('expo-secure-store', () => jest.requireActual<typeof Support>('./support').fakeSecureStore());
 
-const KEY = 'step-ai.session';
-const patient = {
-  name: 'Test Patient A',
-  role: 'patient',
-  patientId: '4b4a5f3e-6f3f-4a55-9d2b-0d3a3f1c2b11',
-  clinicianId: null,
-  twoFactorSetupRequired: false,
-};
-
-type Reply = { status: number; body?: object; token?: string } | 'offline';
-
-/** Answers requests by path. Anything unexpected fails the test. */
-function serve(replies: Record<string, Reply>) {
-  const calls: string[] = [];
-  globalThis.fetch = jest.fn(async (input: RequestInfo | URL) => {
-    const path = new URL(input instanceof Request ? input.url : String(input)).pathname.replace(
-      '/api/v1',
-      '',
-    );
-    calls.push(path);
-    const reply = replies[path];
-    if (!reply) throw new Error(`Unexpected request to ${path}`);
-    if (reply === 'offline') throw new TypeError('Network request failed');
-    return new Response(JSON.stringify(reply.body ?? {}), {
-      status: reply.status,
-      headers: {
-        'Content-Type': 'application/json',
-        ...(reply.token ? { 'set-auth-token': reply.token } : {}),
-      },
-    });
-  }) as typeof fetch;
-  return calls;
-}
-
-async function openApp() {
-  await renderRouter('./src/app');
-}
+const today = `/patients/${patient.patientId}/today`;
+const noProgram = { status: 200, body: { date: '2026-01-05', program: null, sessions: [] } };
 
 async function submitSignIn() {
   await fireEvent.changeText(await screen.findByLabelText('Email'), 'patient.a@step-ai.example');
@@ -66,11 +24,13 @@ it('signs a patient in, keeps the session securely, and signs out', async () => 
     '/auth/sign-in/email': { status: 200, token: 'token-1' },
     '/me': { status: 200, body: patient },
     '/auth/sign-out': { status: 200 },
+    [today]: noProgram,
   });
   await openApp();
   await submitSignIn();
 
   expect(await screen.findByText('Hello, Test Patient A')).toBeTruthy();
+  expect(await screen.findByText('No program yet')).toBeTruthy();
   expect(await SecureStore.getItemAsync(KEY)).toBe('token-1');
 
   await fireEvent.press(screen.getByText('Profile'));
@@ -95,7 +55,7 @@ it('turns away staff and ends their session', async () => {
   await openApp();
   await submitSignIn();
   expect(await screen.findByText(/This app is for patients/)).toBeTruthy();
-  expect(calls).toContain('/auth/sign-out');
+  expect(calls.map(({ path }) => path)).toContain('/auth/sign-out');
   expect(await SecureStore.getItemAsync(KEY)).toBeNull();
 });
 
@@ -106,7 +66,7 @@ it('keeps the saved session when the phone is offline, and recovers', async () =
   const retry = await screen.findByRole('button', { name: 'Try again' });
   expect(await SecureStore.getItemAsync(KEY)).toBe('token-3');
 
-  serve({ '/me': { status: 200, body: patient } });
+  serve({ '/me': { status: 200, body: patient }, [today]: noProgram });
   await act(() => fireEvent.press(retry));
   await waitFor(() => expect(screen.getByText('Hello, Test Patient A')).toBeTruthy());
 });

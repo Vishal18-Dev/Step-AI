@@ -10,6 +10,9 @@ async function signIn(page: Page, email: string) {
   await page.getByRole('button', { name: 'Sign in' }).click();
 }
 
+// Sign-in attempts are limited by address, and the tests in the other file run at the same time.
+test.use({ extraHTTPHeaders: { 'x-forwarded-for': '192.0.2.1' } });
+
 test.beforeAll(() => {
   if (!password) throw new Error('Set SEED_PASSWORD to the password printed by pnpm db:seed');
 });

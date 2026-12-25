@@ -30,7 +30,7 @@ function Navigator() {
   if (state.status === 'unreachable') {
     return (
       <Screen>
-        <Body>{t('signIn.errors.unreachable')}</Body>
+        <Body>{t('errors.unreachable')}</Body>
         <Button label={t('common.retry')} onPress={retry} />
       </Screen>
     );
@@ -41,9 +41,11 @@ function Navigator() {
     <Stack screenOptions={{ headerShown: false }}>
       <Stack.Protected guard={signedIn}>
         <Stack.Screen name="(tabs)" />
+        <Stack.Screen name="session/[sessionId]" />
       </Stack.Protected>
       <Stack.Protected guard={!signedIn}>
         <Stack.Screen name="sign-in" />
+        <Stack.Screen name="activate" />
       </Stack.Protected>
     </Stack>
   );

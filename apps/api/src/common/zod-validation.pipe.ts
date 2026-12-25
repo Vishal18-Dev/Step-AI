@@ -1,4 +1,4 @@
-import type { PipeTransform } from '@nestjs/common';
+import { Body, type PipeTransform } from '@nestjs/common';
 import type { z } from 'zod';
 
 export class RequestValidationError extends Error {
@@ -19,3 +19,6 @@ export class ZodPipe<T extends z.ZodType> implements PipeTransform<unknown, z.in
     );
   }
 }
+
+/** Reads and validates the request body, and documents its shape. */
+export const ZodBody = (schema: z.ZodType) => Body({ schema, pipes: [new ZodPipe(schema)] });

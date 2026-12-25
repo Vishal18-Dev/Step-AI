@@ -1,10 +1,8 @@
-import { createApiClient, type Me } from '@step-ai/contracts';
+import type { Me } from '@step-ai/contracts';
 import { apiBaseUrl } from './base-url';
+import { apiClient, credentials } from './client';
 
 export type SignInError = 'rejected' | 'tooManyAttempts' | 'notAPatient' | 'unreachable' | 'failed';
-
-// The app identifies itself with a bearer token only. Without this, phones also store and send cookies.
-const credentials = 'omit' as const;
 
 async function authRequest(path: string, init: { token?: string; body?: object }): Promise<Response> {
   return fetch(`${apiBaseUrl()}/api/v1/auth${path}`, {
@@ -48,13 +46,8 @@ export async function revokeToken(token: string): Promise<void> {
 }
 
 export async function fetchMe(token: string): Promise<Me | 'signed-out' | 'unreachable'> {
-  const client = createApiClient({
-    baseUrl: apiBaseUrl(),
-    credentials,
-    headers: { Authorization: `Bearer ${token}` },
-  });
   try {
-    const { data, response } = await client.GET('/api/v1/me');
+    const { data, response } = await apiClient(token).GET('/api/v1/me');
     if (data) return data;
     return response.status === 401 ? 'signed-out' : 'unreachable';
   } catch {

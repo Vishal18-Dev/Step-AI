@@ -5,7 +5,7 @@ import { type ReactNode, useState } from 'react';
 
 interface Props {
   submitLabel: string;
-  children: ReactNode;
+  children?: ReactNode;
   /** Returns a message to show, or null when it worked. */
   action: (form: FormData) => Promise<string | null>;
 }
@@ -17,7 +17,7 @@ export function textFrom(form: FormData, name: string): string {
 }
 
 /** A form that shows its own progress and errors. */
-export function AuthForm({ submitLabel, children, action }: Props) {
+export function ActionForm({ submitLabel, children, action }: Props) {
   const t = useTranslations('common');
   const [error, setError] = useState<string | null>(null);
   const [working, setWorking] = useState(false);
@@ -57,16 +57,30 @@ export function AuthForm({ submitLabel, children, action }: Props) {
 interface FieldProps {
   label: string;
   name: string;
-  type?: 'text' | 'email' | 'password';
-  autoComplete: string;
+  type?: 'text' | 'email' | 'password' | 'number' | 'date';
+  autoComplete?: string;
   inputMode?: 'numeric';
+  required?: boolean;
+  defaultValue?: string | number;
+  min?: number;
+  max?: number;
+  maxLength?: number;
+  help?: string;
 }
 
-export function Field({ label, type = 'text', ...input }: FieldProps) {
+export function Field({
+  label,
+  type = 'text',
+  required = true,
+  autoComplete = 'off',
+  help,
+  ...input
+}: FieldProps) {
   return (
     <label>
       {label}
-      <input type={type} required {...input} />
+      {help && <span className="help">{help}</span>}
+      <input type={type} required={required} autoComplete={autoComplete} {...input} />
     </label>
   );
 }

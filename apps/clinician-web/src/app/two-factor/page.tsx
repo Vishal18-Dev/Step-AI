@@ -1,7 +1,7 @@
 'use client';
 
 import { useTranslations } from 'next-intl';
-import { AuthForm, Field, textFrom } from '@/components/auth-form';
+import { ActionForm, Field, textFrom } from '@/components/action-form';
 import { CardPage } from '@/components/card-page';
 import { authClient } from '@/lib/auth-client';
 
@@ -18,9 +18,9 @@ export default function TwoFactorPage() {
   return (
     <CardPage title={t('title')}>
       <p>{t('help')}</p>
-      <AuthForm submitLabel={t('submit')} action={verify}>
+      <ActionForm submitLabel={t('submit')} action={verify}>
         <Field label={t('code')} name="code" inputMode="numeric" autoComplete="one-time-code" />
-      </AuthForm>
+      </ActionForm>
     </CardPage>
   );
 }

@@ -40,15 +40,18 @@ export function ErrorMessage({ children }: PropsWithChildren) {
 
 interface ButtonProps {
   label: string;
+  /** For screen readers, when the label alone does not say what the button acts on. */
+  accessibilityLabel?: string;
   onPress: () => void;
   disabled?: boolean;
   quiet?: boolean;
 }
 
-export function Button({ label, onPress, disabled = false, quiet = false }: ButtonProps) {
+export function Button({ label, accessibilityLabel, onPress, disabled = false, quiet = false }: ButtonProps) {
   return (
     <Pressable
       accessibilityRole="button"
+      accessibilityLabel={accessibilityLabel}
       disabled={disabled}
       onPress={onPress}
       style={({ pressed }) => [

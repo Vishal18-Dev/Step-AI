@@ -52,6 +52,150 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/patients/{patientId}/invitation": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["Invitations_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/invitations/activate": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["Invitations_activate"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/exercises": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["Exercises_list"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/patients/{patientId}/program": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["Programs_getCurrent"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/patients/{patientId}/program/versions": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["Programs_publish"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/patients/{patientId}/today": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["Sessions_today"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/patients/{patientId}/sessions": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["Sessions_list"];
+        put?: never;
+        post: operations["Sessions_start"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/patients/{patientId}/sessions/{sessionId}/records": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["Sessions_recordExercise"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/patients/{patientId}/sessions/{sessionId}/submit": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["Sessions_submit"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/patients": {
         parameters: {
             query?: never;
@@ -61,7 +205,7 @@ export interface paths {
         };
         get: operations["Patients_list"];
         put?: never;
-        post?: never;
+        post: operations["Patients_create"];
         delete?: never;
         options?: never;
         head?: never;
@@ -123,6 +267,167 @@ export interface components {
             id: string;
             displayName: string;
         };
+        Invitation: {
+            /** @description Shown once. It cannot be read again. */
+            code: string;
+            /** Format: date-time */
+            expiresAt: string;
+        };
+        Activation: {
+            code: string;
+            /** Format: email */
+            email: string;
+            password: string;
+        };
+        Activated: {
+            /** @enum {boolean} */
+            activated: true;
+        };
+        ExerciseList: {
+            items: components["schemas"]["ExerciseChoice"][];
+        };
+        ExerciseChoice: {
+            /** Format: uuid */
+            versionId: string;
+            name: string;
+            instructions: string;
+            isPlaceholder: boolean;
+        };
+        CurrentProgram: {
+            program: components["schemas"]["Program"] | null;
+        };
+        Program: {
+            /** Format: uuid */
+            versionId: string;
+            versionNumber: number;
+            name: string;
+            weeks: number;
+            /** Format: date */
+            startsOn: string;
+            sessions: components["schemas"]["PrescribedSession"][];
+        };
+        PrescribedSession: {
+            /** Format: uuid */
+            id: string;
+            name: string;
+            weekdays: number[];
+            fromWeek: number;
+            toWeek: number;
+            exercises: components["schemas"]["PrescribedExercise"][];
+        };
+        PrescribedExercise: {
+            /** Format: uuid */
+            id: string;
+            name: string;
+            instructions: string;
+            isPlaceholder: boolean;
+            sets: number | null;
+            repetitions: number | null;
+            durationSeconds: number | null;
+            restSeconds: number | null;
+            intensity: string | null;
+        };
+        NewProgramVersion: {
+            name: string;
+            /**
+             * Format: date
+             * @description First day of week 1, in the patient's calendar
+             */
+            startsOn: string;
+            weeks: number;
+            sessions: {
+                name: string;
+                /** @description ISO weekdays: 1 is Monday and 7 is Sunday */
+                weekdays: number[];
+                fromWeek: number;
+                toWeek: number;
+                exercises: {
+                    /** Format: uuid */
+                    exerciseVersionId: string;
+                    sets: number | null;
+                    repetitions: number | null;
+                    durationSeconds: number | null;
+                    restSeconds: number | null;
+                    intensity: string | null;
+                }[];
+            }[];
+        };
+        Today: {
+            /**
+             * Format: date
+             * @description Today in the patient's timezone
+             */
+            date: string;
+            program: {
+                name: string;
+                week: number | null;
+                weeks: number;
+            } | null;
+            sessions: components["schemas"]["TodaySession"][];
+        };
+        TodaySession: {
+            prescribed: components["schemas"]["PrescribedSession"];
+            performed: components["schemas"]["PerformedSession"] | null;
+        };
+        PerformedSession: {
+            /** Format: uuid */
+            id: string;
+            /** Format: uuid */
+            prescribedSessionId: string;
+            name: string;
+            programVersionNumber: number;
+            /** Format: date */
+            scheduledOn: string;
+            /** @enum {string} */
+            status: "in_progress" | "completed" | "partially_completed" | "skipped";
+            /** Format: date-time */
+            startedAt: string;
+            /** Format: date-time */
+            submittedAt: string | null;
+            exercises: components["schemas"]["PerformedExercise"][];
+        };
+        PerformedExercise: {
+            /** Format: uuid */
+            prescribedExerciseId: string;
+            name: string;
+            /** @enum {string|null} */
+            result: "done" | "partly_done" | "skipped" | null;
+        };
+        PerformedSessionPage: {
+            items: components["schemas"]["PerformedSession"][];
+            /** Format: uuid */
+            nextCursor: string | null;
+        };
+        StartSession: {
+            /**
+             * Format: uuid
+             * @description Created by the client. Repeating it has no second effect.
+             */
+            id: string;
+            /** Format: uuid */
+            prescribedSessionId: string;
+            /** Format: date */
+            scheduledOn: string;
+            /** Format: date-time */
+            startedAt: string;
+        };
+        RecordExercise: {
+            /**
+             * Format: uuid
+             * @description Created by the client. Repeating it has no second effect.
+             */
+            id: string;
+            /** Format: uuid */
+            prescribedExerciseId: string;
+            /** @enum {string} */
+            result: "done" | "partly_done" | "skipped";
+            /** Format: date-time */
+            recordedAt: string;
+        };
+        SubmitSession: {
+            /** Format: date-time */
+            submittedAt: string;
+        };
         PatientPage: {
             items: components["schemas"]["Patient"][];
             /** Format: uuid */
@@ -134,8 +439,15 @@ export interface components {
             displayName: string;
             /** @description IANA timezone name */
             timezone: string;
-            /** @description Whether the patient has a sign-in account */
-            activated: boolean;
+            /**
+             * @description How far the patient has got with creating their account
+             * @enum {string}
+             */
+            account: "active" | "invited" | "invitation_expired" | "not_invited";
+        };
+        NewPatient: {
+            displayName: string;
+            timezone: string;
         };
     };
     responses: never;
@@ -233,6 +545,327 @@ export interface operations {
             };
         };
     };
+    Invitations_create: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                patientId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Invitation"];
+                };
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    Invitations_activate: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["Activation"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Activated"];
+                };
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    Exercises_list: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ExerciseList"];
+                };
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    Programs_getCurrent: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                patientId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CurrentProgram"];
+                };
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    Programs_publish: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                patientId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["NewProgramVersion"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Program"];
+                };
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    Sessions_today: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                patientId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Today"];
+                };
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    Sessions_list: {
+        parameters: {
+            query?: {
+                cursor?: string;
+                limit?: number;
+            };
+            header?: never;
+            path: {
+                patientId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PerformedSessionPage"];
+                };
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    Sessions_start: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                patientId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["StartSession"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PerformedSession"];
+                };
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    Sessions_recordExercise: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                patientId: string;
+                sessionId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["RecordExercise"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PerformedSession"];
+                };
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    Sessions_submit: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                patientId: string;
+                sessionId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SubmitSession"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PerformedSession"];
+                };
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
     Patients_list: {
         parameters: {
             query?: {
@@ -251,6 +884,38 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["PatientPage"];
+                };
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    Patients_create: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["NewPatient"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Patient"];
                 };
             };
             /** @description Error */

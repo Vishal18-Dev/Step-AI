@@ -19,6 +19,7 @@ export function testEnv(database: string): Env {
     BETTER_AUTH_SECRET: 'test-only-secret-with-enough-characters',
     WEB_ORIGIN: 'http://localhost:3000',
     CORS_ORIGINS: [],
+    ALLOW_PLACEHOLDER_EXERCISES: true,
     CLIENT_IP_HEADER: 'x-forwarded-for',
   };
 }
@@ -66,12 +67,17 @@ export async function startHarness() {
     return token ? call.auth(token, { type: 'bearer' }) : call;
   };
 
+  const post = (path: string, body: object, token?: string) => {
+    const call = http().post(`/api/v1${path}`).send(body);
+    return token ? call.auth(token, { type: 'bearer' }) : call;
+  };
+
   const stop = async () => {
     await app.close();
     await runOnServer(`DROP DATABASE IF EXISTS "${database}" WITH (FORCE)`);
   };
 
-  return { app, prisma, people, http, get, passwordSignIn, signIn, signInWithTwoFactor, stop };
+  return { app, prisma, people, http, get, post, passwordSignIn, signIn, signInWithTwoFactor, stop };
 }
 
 function tokenFrom(response: request.Response): string {

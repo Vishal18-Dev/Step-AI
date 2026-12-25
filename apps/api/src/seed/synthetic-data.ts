@@ -49,5 +49,29 @@ export async function createSyntheticData(prisma: PrismaClient, password: string
       { clinicianId: clinicianB.id, patientId: patientB.id },
     ],
   });
-  return { admin, clinicianA, clinicianB, patientA, patientB, patientNotActivated };
+  // Not a real exercise. A physiotherapist must supply and approve the actual library.
+  const placeholder = await prisma.exercise.create({
+    data: {
+      versions: {
+        create: {
+          versionNumber: 1,
+          name: 'Placeholder exercise',
+          instructions: 'Placeholder text. A physiotherapist will supply the real instructions.',
+          isPlaceholder: true,
+          approvedAt: new Date(),
+        },
+      },
+    },
+    include: { versions: true },
+  });
+
+  return {
+    placeholderVersionId: placeholder.versions[0]?.id ?? '',
+    admin,
+    clinicianA,
+    clinicianB,
+    patientA,
+    patientB,
+    patientNotActivated,
+  };
 }

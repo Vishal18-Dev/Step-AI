@@ -10,9 +10,16 @@ import { ErrorFilter } from './common/error.filter.js';
 import { ConfigModule } from './config/config.module.js';
 import type { Env } from './config/env.js';
 import { DatabaseModule } from './database/database.module.js';
+import { ExercisesController } from './exercises/exercises.controller.js';
 import { HealthController } from './health/health.controller.js';
+import { InvitationsController } from './invitations/invitations.controller.js';
+import { InvitationsService } from './invitations/invitations.service.js';
 import { MeController } from './me/me.controller.js';
 import { PatientsModule } from './patients/patients.module.js';
+import { ProgramsController } from './programs/programs.controller.js';
+import { ProgramsService } from './programs/programs.service.js';
+import { SessionsController } from './sessions/sessions.controller.js';
+import { SessionsService } from './sessions/sessions.service.js';
 
 @Module({})
 export class AppModule {
@@ -42,8 +49,21 @@ export class AppModule {
         AccessModule,
         PatientsModule,
       ],
-      controllers: [HealthController, MeController, CliniciansController],
-      providers: [{ provide: APP_FILTER, useClass: ErrorFilter }],
+      controllers: [
+        HealthController,
+        MeController,
+        CliniciansController,
+        InvitationsController,
+        ExercisesController,
+        ProgramsController,
+        SessionsController,
+      ],
+      providers: [
+        { provide: APP_FILTER, useClass: ErrorFilter },
+        InvitationsService,
+        ProgramsService,
+        SessionsService,
+      ],
     };
   }
 }

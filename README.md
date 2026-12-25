@@ -45,6 +45,8 @@ pnpm --filter @step-ai/patient-mobile start  # then press a for Android or i for
 
 Clinicians must set up an authenticator app the first time they sign in. Patients only need a password.
 
+To try the whole path, sign in to the website as a clinician, add a patient, create an invitation code and publish a program for today. Then open the patient app, choose "I have an invitation code" and do the session. It appears on the patient's page on the website.
+
 ## Check
 
 ```sh

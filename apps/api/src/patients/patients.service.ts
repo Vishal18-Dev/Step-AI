@@ -4,8 +4,8 @@ import type { Principal } from '../access/principal.js';
 import { AuditService } from '../audit/audit.service.js';
 import { type PageQuery, pageArgs, toPage } from '../common/pagination.js';
 import { PrismaService } from '../database/prisma.service.js';
-import type { PatientProfile } from '../generated/prisma/client.js';
-import type { Patient, PatientPage } from './patient.schemas.js';
+import type { Prisma } from '../generated/prisma/client.js';
+import type { NewPatient, Patient, PatientPage } from './patient.schemas.js';
 
 @Injectable()
 export class PatientsService {
@@ -21,6 +21,7 @@ export class PatientsService {
 
     const rows = await this.prisma.patientProfile.findMany({
       where: scope,
+      include: withOpenInvitation,
       orderBy: [{ displayName: 'asc' }, { id: 'asc' }],
       ...pageArgs(query),
     });
@@ -28,9 +29,37 @@ export class PatientsService {
     return toPage(rows.map(toPatient), query);
   }
 
+  /** Creates a patient in the clinician's care. The patient cannot sign in until they are invited. */
+  async create(
+    principal: Principal & { clinicianId: string },
+    input: NewPatient,
+    requestId?: string,
+  ): Promise<Patient> {
+    return this.prisma.$transaction(async (tx) => {
+      const patient = await tx.patientProfile.create({
+        data: { ...input, assignments: { create: { clinicianId: principal.clinicianId } } },
+        include: withOpenInvitation,
+      });
+      await this.audit.record(
+        {
+          action: 'patient.created',
+          actorUserId: principal.userId,
+          targetType: 'patient',
+          targetId: patient.id,
+          requestId,
+        },
+        tx,
+      );
+      return toPatient(patient);
+    });
+  }
+
   async get(principal: Principal, patientId: string, requestId?: string): Promise<Patient> {
     await this.access.assertCanAccess(principal, patientId, requestId);
-    const patient = await this.prisma.patientProfile.findUniqueOrThrow({ where: { id: patientId } });
+    const patient = await this.prisma.patientProfile.findUniqueOrThrow({
+      where: { id: patientId },
+      include: withOpenInvitation,
+    });
     await this.audit.record({
       action: 'patient.viewed',
       actorUserId: principal.userId,
@@ -42,11 +71,24 @@ export class PatientsService {
   }
 }
 
-function toPatient(row: PatientProfile): Patient {
+const withOpenInvitation = {
+  invitations: { where: { usedAt: null, revokedAt: null }, select: { expiresAt: true } },
+} satisfies Prisma.PatientProfileInclude;
+
+type PatientRow = Prisma.PatientProfileGetPayload<{ include: typeof withOpenInvitation }>;
+
+function accountStatus(row: PatientRow): Patient['account'] {
+  if (row.userId) return 'active';
+  const [open] = row.invitations;
+  if (!open) return 'not_invited';
+  return open.expiresAt > new Date() ? 'invited' : 'invitation_expired';
+}
+
+function toPatient(row: PatientRow): Patient {
   return {
     id: row.id,
     displayName: row.displayName,
     timezone: row.timezone,
-    activated: row.userId !== null,
+    account: accountStatus(row),
   };
 }

@@ -1,5 +1,6 @@
 import { createParamDecorator, type ExecutionContext } from '@nestjs/common';
 import type { Request } from 'express';
+import { ApiError } from '../common/api-error.js';
 import type { Role } from '../generated/prisma/enums.js';
 
 /** The signed-in person, loaded from the database on every request. */
@@ -19,3 +20,9 @@ export const CurrentPrincipal = createParamDecorator((_: unknown, context: Execu
   if (!principal) throw new Error('CurrentPrincipal used on a route without a signed-in user');
   return principal;
 });
+
+/** For routes that only clinicians may call. Fails if the account has no clinician profile. */
+export function requireClinician(principal: Principal): Principal & { clinicianId: string } {
+  if (!principal.clinicianId) throw ApiError.forbidden();
+  return { ...principal, clinicianId: principal.clinicianId };
+}
