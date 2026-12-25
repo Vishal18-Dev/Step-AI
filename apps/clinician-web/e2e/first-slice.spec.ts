@@ -66,12 +66,15 @@ test('a clinician adds a patient, assigns a program and sees the session they di
   await page.getByLabel('First day').fill(today);
   await page.getByLabel('Number of weeks').fill('2');
   await page.getByLabel('Session name').fill('Test session');
-  await page.getByLabel('Repetitions').fill('1');
-  await page.getByRole('button', { name: 'Publish and assign' }).click();
-  await expect(page.getByText('Choose at least one day.')).toBeVisible();
+  await page.getByRole('combobox', { name: 'Exercise' }).selectOption('Placeholder exercise');
+  await page.getByRole('button', { name: 'Review program' }).click();
+  await expect(page.getByText('Test session: choose at least one day.')).toBeVisible();
+  await expect(page.getByText('Test session, exercise 1: give repetitions or a duration.')).toBeVisible();
   // The form keeps what was typed when something is missing.
   await expect(page.getByLabel('Program name')).toHaveValue('Test program');
+  await page.getByLabel('Repetitions').fill('1');
   for (const day of await page.getByRole('checkbox').all()) await day.check();
+  await page.getByRole('button', { name: 'Review program' }).click();
   await page.getByRole('button', { name: 'Publish and assign' }).click();
   await expect(page.getByText('Version 1')).toBeVisible();
   await expect(page.getByText('Nothing recorded yet.')).toBeVisible();

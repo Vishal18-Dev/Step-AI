@@ -14,6 +14,7 @@ export type ExerciseChoice = components['schemas']['ExerciseChoice'];
 export type Exercise = components['schemas']['Exercise'];
 export type ExerciseContent = components['schemas']['ExerciseContent'];
 export type ExerciseVersion = components['schemas']['ExerciseVersion'];
+export type NewProgramVersion = components['schemas']['NewProgramVersion'];
 export type Program = components['schemas']['Program'];
 export type PrescribedExercise = components['schemas']['PrescribedExercise'];
 export type PerformedSession = components['schemas']['PerformedSession'];

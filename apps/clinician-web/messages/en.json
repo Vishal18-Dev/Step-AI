@@ -41,7 +41,10 @@
     "status": "Account",
     "empty": "No patients are assigned to you yet.",
     "next": "Next page",
-    "add": "Add patient"
+    "add": "Add patient",
+    "search": "Search by name",
+    "searchSubmit": "Search",
+    "noneFound": "No patients match."
   },
   "noAccess": {
     "title": "This website is for clinicians",
@@ -88,35 +91,14 @@
     "change": "Change program",
     "version": "Version {number}",
     "summary": "{weeks, plural, one {# week} other {# weeks}} from {date}",
-    "placeholder": "Placeholder, not a real exercise"
+    "placeholder": "Placeholder, not a real exercise",
+    "sessionWeeks": "Weeks {from} to {to}"
   },
   "dosage": {
     "sets": "{count, plural, one {# set} other {# sets}}",
     "repetitions": "{count, plural, one {# repetition} other {# repetitions}}",
     "durationSeconds": "{count, plural, one {# second} other {# seconds}}",
     "restSeconds": "{count, plural, one {# second} other {# seconds}} rest"
-  },
-  "programForm": {
-    "titleNew": "Create program",
-    "titleChange": "Change program",
-    "changeHelp": "This publishes a new version. Sessions already recorded keep the version they used.",
-    "name": "Program name",
-    "startsOn": "First day",
-    "weeks": "Number of weeks",
-    "sessionName": "Session name",
-    "days": "Days",
-    "daysMissing": "Choose at least one day.",
-    "exercise": "Exercise",
-    "dosage": "Dosage",
-    "dosageHelp": "Leave a field empty if it does not apply. Give repetitions, a duration, or both.",
-    "sets": "Sets",
-    "repetitions": "Repetitions",
-    "durationSeconds": "Duration (seconds)",
-    "restSeconds": "Rest (seconds)",
-    "intensity": "Intensity instructions",
-    "submit": "Publish and assign",
-    "invalid": "Check the values and try again. An exercise needs repetitions or a duration.",
-    "noExercises": "There are no approved exercises to choose from yet."
   },
   "sessions": {
     "title": "Sessions",
@@ -210,5 +192,68 @@
     "uploadFailed": "The upload did not work. Choose the file again.",
     "uploadNotAccepted": "This file can't be used. Check its format and size.",
     "submit": "Save draft"
+  },
+  "programHistory": {
+    "title": "Earlier versions",
+    "version": "Version {number}: {name}",
+    "published": "Published by {name} on {date}",
+    "versionTitle": "Program version {number}",
+    "startFromThis": "Start a change from this version",
+    "back": "Back to patient"
+  },
+  "copyProgram": {
+    "title": "Copy another patient's program",
+    "help": "Choose a patient to start from their current program. Check the dosage before you publish, because it was written for someone else.",
+    "back": "Back to the program"
+  },
+  "builder": {
+    "titleNew": "Create program",
+    "titleChange": "Change program",
+    "changeHelp": "This publishes a new version. Sessions already recorded keep the version they used. To keep the week numbers, leave the first day as it is.",
+    "copyFromPatient": "Copy another patient's program",
+    "noExercises": "There are no approved exercises to choose from yet.",
+    "name": "Program name",
+    "startsOn": "First day",
+    "weeks": "Number of weeks",
+    "session": "Session {number}",
+    "sessionName": "Session name",
+    "fromWeek": "From week",
+    "toWeek": "To week",
+    "days": "Days",
+    "dosageHelp": "Give each exercise repetitions, a duration, or both. Leave the other fields empty if they do not apply.",
+    "exercise": "Exercise",
+    "chooseExercise": "Choose an exercise",
+    "exerciseGone": "{name} can't be prescribed any more. Choose another exercise or remove it.",
+    "exerciseReworded": "The wording of this exercise has changed since. The new version will use the latest approved wording.",
+    "sets": "Sets",
+    "repetitions": "Repetitions",
+    "durationSeconds": "Duration (seconds)",
+    "restSeconds": "Rest (seconds)",
+    "intensity": "Intensity instructions",
+    "moveUp": "Move exercise {position} up",
+    "moveDown": "Move exercise {position} down",
+    "remove": "Remove",
+    "removeExerciseNamed": "Remove exercise {position}",
+    "addExercise": "Add exercise",
+    "copySession": "Copy session",
+    "removeSession": "Remove session",
+    "addSession": "Add session",
+    "review": "Review program",
+    "problemsTitle": "Fix these before you continue:",
+    "problems": {
+      "noSessions": "Add at least one session.",
+      "noDays": "{session}: choose at least one day.",
+      "noExercises": "{session}: add at least one exercise.",
+      "weeksBackwards": "{session}: the last week is before the first.",
+      "afterLastWeek": "{session}: it runs past the end of the program.",
+      "noExerciseChosen": "{session}, exercise {position}: choose an exercise.",
+      "noAmount": "{session}, exercise {position}: give repetitions or a duration."
+    },
+    "reviewTitle": "Check the program for {name}",
+    "reviewReplaces": "This replaces the program the patient follows now. If they already started a session today, they finish that one first and the new version starts tomorrow.",
+    "publish": "Publish and assign",
+    "keepEditing": "Keep editing",
+    "programChanged": "Someone else changed this patient's program after you opened it. Nothing was published. Open the patient again to see the latest version.",
+    "exerciseChanged": "An exercise in this program was changed or retired after you opened it. Nothing was published. Open the program again to use the latest exercises."
   }
 }

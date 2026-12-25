@@ -9,7 +9,7 @@ import { PrismaService } from '../database/prisma.service.js';
 import { findPrescribable } from '../exercises/prescribable.js';
 import type { Prisma } from '../generated/prisma/client.js';
 import { lockPatient } from '../patients/lock-patient.js';
-import type { NewProgramVersion, PrescribedSession, Program } from './program.schemas.js';
+import type { NewProgramVersion, PrescribedSession, Program, ProgramHistory } from './program.schemas.js';
 
 @Injectable()
 export class ProgramsService {
@@ -23,20 +23,56 @@ export class ProgramsService {
   async getCurrent(principal: Principal, patientId: string, requestId?: string): Promise<Program | null> {
     await this.access.assertCanAccess(principal, patientId, requestId);
     const program = await this.findCurrent(patientId);
-    await this.audit.record({
-      action: 'program.viewed',
-      actorUserId: principal.userId,
-      targetType: 'patient',
-      targetId: patientId,
-      requestId,
+    await this.recordViewed(principal, patientId, requestId);
+    return program;
+  }
+
+  /** Every version the patient has followed, newest first. */
+  async getHistory(
+    principal: Principal,
+    patientId: string,
+    requestId?: string,
+  ): Promise<ProgramHistory['items']> {
+    await this.access.assertCanAccess(principal, patientId, requestId);
+    const rows = await this.prisma.programAssignment.findMany({
+      where: { patientId },
+      orderBy: { programVersion: { versionNumber: 'desc' } },
+      include: { programVersion: { include: { createdBy: { select: { displayName: true } } } } },
     });
+    await this.recordViewed(principal, patientId, requestId);
+    return rows.map(({ programVersion: version, ...assignment }) => ({
+      versionId: version.id,
+      versionNumber: version.versionNumber,
+      name: version.name,
+      weeks: version.weeks,
+      startsOn: fromDateColumn(assignment.startsOn),
+      publishedBy: version.createdBy.displayName,
+      publishedAt: assignment.assignedAt.toISOString(),
+      current: assignment.endedAt === null,
+    }));
+  }
+
+  async getVersion(
+    principal: Principal,
+    patientId: string,
+    versionId: string,
+    requestId?: string,
+  ): Promise<Program> {
+    await this.access.assertCanAccess(principal, patientId, requestId);
+    const program = await this.findAssigned({ patientId, programVersionId: versionId });
+    if (!program) throw ApiError.notFound();
+    await this.recordViewed(principal, patientId, requestId);
     return program;
   }
 
   /** Callers must have checked access to the patient. */
-  async findCurrent(patientId: string): Promise<Program | null> {
+  findCurrent(patientId: string): Promise<Program | null> {
+    return this.findAssigned({ patientId, endedAt: null });
+  }
+
+  private async findAssigned(where: Prisma.ProgramAssignmentWhereInput): Promise<Program | null> {
     const assignment = await this.prisma.programAssignment.findFirst({
-      where: { patientId, endedAt: null },
+      where,
       include: { programVersion: { include: { sessions: sessionsWithExercises } } },
     });
     if (!assignment) return null;
@@ -65,6 +101,7 @@ export class ProgramsService {
 
     await this.prisma.$transaction(async (tx) => {
       await lockPatient(tx, patientId);
+      await this.assertStillCurrent(tx, patientId, input.replacesVersionId);
       await this.assertPrescribable(tx, input);
 
       const program = await tx.program.upsert({ where: { patientId }, create: { patientId }, update: {} });
@@ -117,6 +154,28 @@ export class ProgramsService {
     return program;
   }
 
+  private async recordViewed(principal: Principal, patientId: string, requestId?: string): Promise<void> {
+    await this.audit.record({
+      action: 'program.viewed',
+      actorUserId: principal.userId,
+      targetType: 'patient',
+      targetId: patientId,
+      requestId,
+    });
+  }
+
+  /** Stops a clinician from silently replacing a version that a colleague published meanwhile. */
+  private async assertStillCurrent(
+    tx: Prisma.TransactionClient,
+    patientId: string,
+    expected: string | null,
+  ): Promise<void> {
+    const current = await tx.programAssignment.findFirst({ where: { patientId, endedAt: null } });
+    if ((current?.programVersionId ?? null) !== expected) {
+      throw ApiError.conflict('PROGRAM_CHANGED', 'The program changed after it was opened.');
+    }
+  }
+
   private async assertPrescribable(tx: Prisma.TransactionClient, input: NewProgramVersion): Promise<void> {
     const ids = new Set(
       input.sessions.flatMap((session) => session.exercises.map((item) => item.exerciseVersionId)),
@@ -147,6 +206,8 @@ export function toPrescribedSession(row: SessionRow): PrescribedSession {
     toWeek: row.toWeek,
     exercises: row.exercises.map((item) => ({
       id: item.id,
+      exerciseId: item.exerciseVersion.exerciseId,
+      exerciseVersionId: item.exerciseVersionId,
       name: item.exerciseVersion.name,
       instructions: item.exerciseVersion.instructions,
       precautions: item.exerciseVersion.precautions,

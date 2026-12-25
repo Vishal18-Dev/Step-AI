@@ -267,9 +267,25 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        get?: never;
+        get: operations["Programs_getHistory"];
         put?: never;
         post: operations["Programs_publish"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/patients/{patientId}/program/versions/{versionId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["Programs_getVersion"];
+        put?: never;
+        post?: never;
         delete?: never;
         options?: never;
         head?: never;
@@ -550,6 +566,10 @@ export interface components {
         PrescribedExercise: {
             /** Format: uuid */
             id: string;
+            /** Format: uuid */
+            exerciseId: string;
+            /** Format: uuid */
+            exerciseVersionId: string;
             name: string;
             instructions: string;
             precautions: string | null;
@@ -560,7 +580,28 @@ export interface components {
             restSeconds: number | null;
             intensity: string | null;
         };
+        ProgramHistory: {
+            items: components["schemas"]["ProgramVersionSummary"][];
+        };
+        ProgramVersionSummary: {
+            /** Format: uuid */
+            versionId: string;
+            versionNumber: number;
+            name: string;
+            weeks: number;
+            /** Format: date */
+            startsOn: string;
+            publishedBy: string;
+            /** Format: date-time */
+            publishedAt: string;
+            current: boolean;
+        };
         NewProgramVersion: {
+            /**
+             * Format: uuid
+             * @description The version the patient follows now, or null if they have none
+             */
+            replacesVersionId: string | null;
             name: string;
             /**
              * Format: date
@@ -1212,6 +1253,36 @@ export interface operations {
             };
         };
     };
+    Programs_getHistory: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                patientId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProgramHistory"];
+                };
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
     Programs_publish: {
         parameters: {
             query?: never;
@@ -1226,6 +1297,37 @@ export interface operations {
                 "application/json": components["schemas"]["NewProgramVersion"];
             };
         };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Program"];
+                };
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    Programs_getVersion: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                patientId: string;
+                versionId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
         responses: {
             200: {
                 headers: {
@@ -1416,6 +1518,8 @@ export interface operations {
     Patients_list: {
         parameters: {
             query?: {
+                /** @description Part of the name */
+                search?: string;
                 cursor?: string;
                 limit?: number;
             };

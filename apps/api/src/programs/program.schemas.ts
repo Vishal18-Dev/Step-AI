@@ -23,6 +23,9 @@ const week = z.number().int().min(1).max(52);
 
 export const newProgramVersionSchema = z
   .object({
+    replacesVersionId: z.uuid().nullable().meta({
+      description: 'The version the patient follows now, or null if they have none',
+    }),
     name: z.string().trim().min(1).max(120),
     startsOn: isoDateSchema.meta({ description: "First day of week 1, in the patient's calendar" }),
     weeks: week,
@@ -71,6 +74,8 @@ export const prescribedSessionSchema = z
       z
         .object({
           id: z.uuid(),
+          exerciseId: z.uuid(),
+          exerciseVersionId: z.uuid(),
           name: z.string(),
           instructions: z.string(),
           precautions: z.string().nullable(),
@@ -101,6 +106,26 @@ export const currentProgramSchema = z
   .object({ program: programSchema.nullable() })
   .meta({ id: 'CurrentProgram' });
 
+export const programHistorySchema = z
+  .object({
+    items: z.array(
+      z
+        .object({
+          versionId: z.uuid(),
+          versionNumber: z.number().int(),
+          name: z.string(),
+          weeks: z.number().int(),
+          startsOn: isoDateSchema,
+          publishedBy: z.string(),
+          publishedAt: z.iso.datetime(),
+          current: z.boolean(),
+        })
+        .meta({ id: 'ProgramVersionSummary' }),
+    ),
+  })
+  .meta({ id: 'ProgramHistory' });
+
 export type NewProgramVersion = z.infer<typeof newProgramVersionSchema>;
 export type PrescribedSession = z.infer<typeof prescribedSessionSchema>;
 export type Program = z.infer<typeof programSchema>;
+export type ProgramHistory = z.infer<typeof programHistorySchema>;

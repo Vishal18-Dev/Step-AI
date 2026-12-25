@@ -26,12 +26,13 @@ A clinician creates a patient, then an invitation code to hand over. The code is
 ## Programs and sessions
 
 1. **Published means locked.** Changing a program publishes a new version. Database triggers reject edits to a published version, its sessions and its exercises, and to approved exercise text.
-2. **A session belongs to the version it was started with**, even if a newer one is published before it is finished. The newer version then starts the next day.
-3. **Nothing is assumed about dosage.** A field the clinician leaves empty is stored empty, and is left out of what people see.
-4. **Only the patient can record a session.** Opening a screen, leaving it or letting time pass records nothing. A session counts as finished only when every exercise has an answer and the patient submits it.
-5. **Answers are added, never edited.** The last one received counts. Submitting locks the session.
-6. **Repeating a request is harmless.** The app creates the ids, so a retry after a lost reply cannot record something twice. One planned session can be started once per day.
-7. **A day is the patient's own calendar day**, from the timezone on their profile.
+2. **A new version names the one it replaces.** If a colleague published in the meantime, it is refused rather than silently replacing theirs. Every earlier version stays readable.
+3. **A session belongs to the version it was started with**, even if a newer one is published before it is finished. The newer version then starts the next day.
+4. **Nothing is assumed about dosage.** A field the clinician leaves empty is stored empty, and is left out of what people see.
+5. **Only the patient can record a session.** Opening a screen, leaving it or letting time pass records nothing. A session counts as finished only when every exercise has an answer and the patient submits it.
+6. **Answers are added, never edited.** The last one received counts. Submitting locks the session.
+7. **Repeating a request is harmless.** The app creates the ids, so a retry after a lost reply cannot record something twice. One planned session can be started once per day.
+8. **A day is the patient's own calendar day**, from the timezone on their profile.
 
 | Answers given | Status              |
 | ------------- | ------------------- |

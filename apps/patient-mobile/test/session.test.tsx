@@ -11,6 +11,8 @@ jest.mock('expo-crypto', () => ({
 const base = `/patients/${patient.patientId}`;
 const exercise = (id: string, name: string) => ({
   id,
+  exerciseId: id,
+  exerciseVersionId: id,
   name,
   instructions: 'Placeholder instructions',
   precautions: 'Placeholder precautions',

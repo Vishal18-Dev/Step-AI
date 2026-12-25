@@ -26,6 +26,7 @@ const noDosage = { sets: null, repetitions: null, durationSeconds: null, restSec
 
 function program(exercises = 2, overrides: object = {}) {
   return {
+    replacesVersionId: null as string | null,
     name: 'Test program',
     startsOn: today(),
     weeks: 12,
@@ -218,12 +219,52 @@ describe('programs', () => {
     ).rejects.toThrow('locked');
   });
 
+  it('keep every version in the history', async () => {
+    const { id, token } = await activePatient(program(1));
+    const versions = `/patients/${id}/program/versions`;
+    const { body: first } = await h.get(`/patients/${id}/program`, clinicianA).expect(200);
+    const revised = program(2, { name: 'Revised', replacesVersionId: first.program.versionId });
+    await h.post(versions, revised, clinicianA).expect(200);
+
+    const { body } = await h.get(versions, clinicianA).expect(200);
+    expect(body.items).toMatchObject([
+      { versionNumber: 2, name: 'Revised', current: true, publishedBy: 'Test Clinician A' },
+      { versionNumber: 1, name: 'Test program', current: false },
+    ]);
+    const old = `${versions}/${first.program.versionId}`;
+    expect((await h.get(old, clinicianA).expect(200)).body).toEqual(first.program);
+
+    await h.get(versions, token).expect(403);
+    await h.get(versions, clinicianB).expect(404);
+    await h.get(old, clinicianB).expect(404);
+    // A version cannot be read through another patient's address.
+    const elsewhere = `/patients/${h.people.patientB.id}/program/versions/${first.program.versionId}`;
+    await h.get(elsewhere, clinicianB).expect(404);
+  });
+
+  it('are not replaced by a clinician who has not seen the latest version', async () => {
+    const { id } = await activePatient(program(1));
+    const { body } = await h.post(`/patients/${id}/program/versions`, program(2), clinicianA).expect(409);
+    expect(body.error.code).toBe('PROGRAM_CHANGED');
+
+    const current = await h.get(`/patients/${id}/program`, clinicianA).expect(200);
+    const { versionId: replacesVersionId } = current.body.program;
+    const replies = await Promise.all(
+      [2, 3].map((count) =>
+        h.post(`/patients/${id}/program/versions`, program(count, { replacesVersionId }), clinicianA),
+      ),
+    );
+    expect(replies.map((reply) => reply.status).sort()).toEqual([200, 409]);
+  });
+
   it('keep a session on the version it was started with', async () => {
     const patient = await activePatient(program(2));
     const session = await startToday(patient);
     await session.answer(0, 'done').expect(200);
 
-    await h.post(`/patients/${patient.id}/program/versions`, program(5), clinicianA).expect(200);
+    const current = await h.get(`/patients/${patient.id}/program`, clinicianA).expect(200);
+    const revised = program(5, { replacesVersionId: current.body.program.versionId });
+    await h.post(`/patients/${patient.id}/program/versions`, revised, clinicianA).expect(200);
 
     const { body } = await h.get(`/patients/${patient.id}/today`, patient.token).expect(200);
     expect(body.sessions).toHaveLength(1);
@@ -329,6 +370,19 @@ describe('sessions', () => {
         .expect(409);
       expect(body.error.code).toBe('NOT_PLANNED');
     }
+  });
+});
+
+describe('patient search', () => {
+  it('finds part of a name, only among the clinician’s own patients', async () => {
+    await newPatient('Test Patient Zebra');
+    const names = async (search: string, token: string) => {
+      const { body } = await h.get(`/patients?search=${encodeURIComponent(search)}`, token).expect(200);
+      return (body.items as { displayName: string }[]).map(({ displayName }) => displayName);
+    };
+    expect(await names('zEB', clinicianA)).toEqual(['Test Patient Zebra']);
+    expect(await names('zeb', clinicianB)).toEqual([]);
+    expect(await names('100%', clinicianA)).toEqual([]);
   });
 });
 
