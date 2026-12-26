@@ -4,7 +4,11 @@ name: Android test build
 on:
   workflow_dispatch:
   pull_request:
-    paths: [.github/workflows/android-test-build.yml]
+    # Whatever can break the native build, which the other checks don't make.
+    paths:
+      - .github/workflows/android-test-build.yml
+      - apps/patient-mobile/app.json
+      - apps/patient-mobile/package.json
 permissions:
   contents: read
 
