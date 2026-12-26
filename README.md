@@ -51,6 +51,13 @@ Clinicians must set up an authenticator app the first time they sign in. Patient
 
 To try the whole path, sign in to the website as a clinician, add a patient, create an invitation code and publish a program for today. Then open the patient app, choose "I have an invitation code" and do the session. It appears on the patient's page on the website.
 
+### On a real phone
+
+Encrypted storage and reminders need the app's own build, not Expo Go. Phone and computer must be on the same Wi-Fi. Set `EXPO_PUBLIC_API_URL` to `http://<your computer's Wi-Fi address>:4000`.
+
+- **iPhone:** needs Xcode, CocoaPods and an Apple ID. Add an `ios.bundleIdentifier` of your own to `app.json`, without committing it. Then run `npx expo run:ios --device` in `apps/patient-mobile`.
+- **Android:** run the "Android test build" workflow on GitHub, download `step-ai-android-test` from it, and install the APK on the phone. Then run `pnpm --filter @step-ai/patient-mobile start` and enter the address it shows.
+
 ## Check
 
 ```sh
