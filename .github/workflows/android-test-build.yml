@@ -1,0 +1,43 @@
+# Builds the Android app for trying on a real phone, so nobody needs the Android tools on their computer.
+# It loads the app's code from `expo start` on that computer. It is not for the store or for patients.
+name: Android test build
+on:
+  workflow_dispatch:
+  pull_request:
+    # Whatever can break the native build, which the other checks don't make.
+    paths:
+      - .github/workflows/android-test-build.yml
+      - apps/patient-mobile/app.json
+      - apps/patient-mobile/package.json
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    env: { EXPO_NO_TELEMETRY: 1, CI: 1 }
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with: { node-version-file: .nvmrc, cache: pnpm }
+      - uses: actions/setup-java@v4
+        with: { distribution: temurin, java-version: 17 }
+      - run: pnpm install --frozen-lockfile
+      - name: Use an identifier for testing only
+        working-directory: apps/patient-mobile
+        run: |
+          jq '.expo.android.package = "ai.step.localtest"' app.json > app.test.json
+          mv app.test.json app.json
+      - run: npx expo prebuild --platform android --no-install
+        working-directory: apps/patient-mobile
+      # 64-bit ARM covers current phones, and keeps the build short.
+      - run: ./gradlew app:assembleDebug --no-daemon -PreactNativeArchitectures=arm64-v8a
+        working-directory: apps/patient-mobile/android
+      - uses: actions/upload-artifact@v4
+        with:
+          name: step-ai-android-test
+          path: apps/patient-mobile/android/app/build/outputs/apk/debug/app-debug.apk
+          retention-days: 14
+          if-no-files-found: error
