@@ -68,6 +68,10 @@ The privacy notice and everything the app says about discomfort live in `apps/ap
 - **A patient accepts the privacy notice before seeing any exercise.** The version and time are stored. A new version asks everyone again.
 - **A discomfort report is passed on, never judged.** The app shows the approved wording, stores the words the patient chose, and gives no advice of its own. The same text and emergency number are shown whatever they choose. It says that nobody is alerted right away, because clinicians see reports only when they use the website. Marking a report as reviewed stores who did it first, and when.
 
+## Questions, follow-ups and measures
+
+These are prototypes, and parts of them are simulated. [prototype-features.md](prototype-features.md) says which parts, and the rules they follow.
+
 ## Without a connection
 
 The patient app works the same with and without a connection.

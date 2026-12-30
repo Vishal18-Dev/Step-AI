@@ -21,8 +21,12 @@ export type AuditAction =
   | 'exercise.approved'
   | 'exercise.retired'
   | 'exercise.restored'
+  | 'follow_up.recorded'
+  | 'inbox.viewed'
   | 'invitation.created'
   | 'invitation.used'
+  | 'outcome.recorded'
+  | 'outcome.viewed'
   | 'patient.access_denied'
   | 'patient.corrected'
   | 'patient.created'
@@ -34,15 +38,27 @@ export type AuditAction =
   | 'program.published'
   | 'program.viewed'
   | 'progress.viewed'
+  | 'question.asked'
+  | 'question.listed'
+  | 'question.replied'
+  | 'ready_answer.approved'
+  | 'ready_answer.declined'
+  | 'ready_answer.suggested'
   | 'session.listed'
   | 'session.started'
-  | 'session.submitted';
+  | 'session.submitted'
+  | 'strength_check.listed'
+  | 'strength_check.recorded'
+  | 'strength_check.switched'
+  | 'today_list.viewed'
+  | 'visit_summary.flagged'
+  | 'visit_summary.viewed';
 
 export interface AuditEntry {
   action: AuditAction;
   /** Missing when an operator ran a command on the server. */
   actorUserId?: string;
-  targetType?: 'patient' | 'exercise' | 'user';
+  targetType?: 'patient' | 'exercise' | 'ready_answer' | 'user';
   targetId?: string;
   requestId?: string;
 }

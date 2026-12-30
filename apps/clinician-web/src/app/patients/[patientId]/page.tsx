@@ -39,6 +39,15 @@ export default async function PatientPage({ params }: PageProps<'/patients/[pati
         <Link href={`/patients/${patient.id}/edit`}>{t('patient.edit')}</Link>
       </p>
 
+      <nav className="actions" aria-label={t('patient.sections')}>
+        <Link className="button quiet" href={`/patients/${patient.id}/visit`}>
+          {t('patient.visit')}
+        </Link>
+        <Link className="button quiet" href={`/patients/${patient.id}/progress`}>
+          {t('patient.progress')}
+        </Link>
+      </nav>
+
       {patient.account !== 'active' && (
         <InvitationCard patientId={patient.id} hasOpenInvitation={patient.account === 'invited'} />
       )}

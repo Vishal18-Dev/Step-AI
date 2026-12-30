@@ -3,6 +3,7 @@ import { useRouter } from 'expo-router';
 import { useCallback } from 'react';
 import { useTranslation } from 'react-i18next';
 import { fetchProgress } from '@/api/patient-api';
+import { fetchInbox, fetchStrengthChecks, markSeen } from '@/api/support-api';
 import { estimatedMinutes } from '@/exercise/duration';
 import { useLoaded } from '@/exercise/use-loaded';
 import { useToday } from '@/exercise/use-today';
@@ -34,6 +35,7 @@ function Home({ name, patientId }: { name: string; patientId: string }) {
   };
   // The week is an extra here, and the Progress tab explains when it cannot be read.
   const { data: week } = useLoaded(useCallback(() => fetchProgress(patientId), [patientId]));
+  const { data: strength } = useLoaded(useCallback(() => fetchStrengthChecks(patientId), [patientId]));
 
   return (
     <Screen>
@@ -41,10 +43,55 @@ function Home({ name, patientId }: { name: string; patientId: string }) {
       <OutboxNotice isBrief={savedAt !== undefined} />
       {!today && !error && <Loading />}
       <LoadProblem error={error} savedAt={savedAt} retry={retry} />
+      <Waiting patientId={patientId} />
       {today && <DayPlan today={today} />}
       {today?.program && week && <WeekSummary title={t('week.thisWeek')} progress={week} />}
-      {today && <Button quiet label={t('discomfort.report')} onPress={() => router.push('/discomfort')} />}
+      {today && (
+        <>
+          <Button label={t('ask.open')} onPress={() => router.push('/ask')} />
+          <Button quiet label={t('discomfort.report')} onPress={() => router.push('/discomfort')} />
+          <Button quiet label={t('ask.mine')} onPress={() => router.push('/questions')} />
+        </>
+      )}
+      {strength?.isOn && (
+        <Button quiet label={t('strength.open')} onPress={() => router.push('/strength-check')} />
+      )}
     </Screen>
+  );
+}
+
+/** A message or replies from their clinician. Nothing when there are none or they cannot be read. */
+function Waiting({ patientId }: { patientId: string }) {
+  const { t } = useTranslation();
+  const router = useRouter();
+  const { data, reload } = useLoaded(useCallback(() => fetchInbox(patientId), [patientId]));
+  const seen = async () => {
+    await markSeen(patientId, 'check_in');
+    await reload();
+  };
+  return (
+    <>
+      {data?.checkIn && (
+        <Card>
+          <Heading>{t('inbox.checkIn', { name: data.checkIn.from })}</Heading>
+          <Body>{t('inbox.checkInBody')}</Body>
+          <Button
+            label={t('inbox.tell')}
+            onPress={() => {
+              void seen();
+              router.push('/ask');
+            }}
+          />
+          <Button quiet label={t('inbox.fine')} onPress={() => void seen()} />
+        </Card>
+      )}
+      {data && data.newReplies > 0 && (
+        <Card>
+          <Heading>{t('inbox.newReplies', { count: data.newReplies })}</Heading>
+          <Button label={t('inbox.read')} onPress={() => router.push('/questions')} />
+        </Card>
+      )}
+    </>
   );
 }
 

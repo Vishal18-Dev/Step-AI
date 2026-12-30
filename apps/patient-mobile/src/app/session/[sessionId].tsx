@@ -9,6 +9,7 @@ import { useToday } from '@/exercise/use-today';
 import type { Change } from '@/offline/changes';
 import { useOutbox } from '@/offline/outbox';
 import { OutboxNotice } from '@/offline/outbox-notice';
+import { VoicePartner } from '@/partner/voice-partner';
 import { usePatientId } from '@/session/session';
 import { Body, Button, Card, Choice, ErrorMessage, Heading, Screen, TextField, Title } from '@/ui/components';
 import { longDay } from '@/ui/dates';
@@ -92,6 +93,7 @@ function SessionSteps({ date, isEarlier, session, onLeave }: StepsProps) {
   const [working, setWorking] = useState(false);
   const [notSaved, setNotSaved] = useState(false);
   const [changing, setChanging] = useState<string | null>(null);
+  const [withPartner, setWithPartner] = useState(false);
   const [isStopping, setIsStopping] = useState(false);
   const [difficulty, setDifficulty] = useState<Difficulty | null>(null);
   const [comment, setComment] = useState('');
@@ -230,11 +232,28 @@ function SessionSteps({ date, isEarlier, session, onLeave }: StepsProps) {
   if (exercise) {
     const answer = (result: ExerciseResult) => void record(exercise.id, result);
     const { durationSeconds, restSeconds } = exercise;
+    if (withPartner) {
+      return (
+        <VoicePartner
+          key={exercise.id}
+          exercise={exercise}
+          canRecord
+          onFinish={(result) => {
+            setWithPartner(false);
+            if (result) answer(result);
+          }}
+          onHurt={() => router.push({ pathname: '/discomfort', params: { sessionId: performed.id } })}
+        />
+      );
+    }
     return (
       <Screen key={exercise.id}>
         <Body>{t('session.position', { number: index + 1, total: prescribed.exercises.length })}</Body>
         <Title>{exercise.name}</Title>
         <ExerciseGuide exercise={exercise} />
+        {exercise.repetitions !== null && (
+          <Button quiet label={t('partner.open')} disabled={working} onPress={() => setWithPartner(true)} />
+        )}
         {durationSeconds !== null && <Timer label={t('timer.exercise')} seconds={durationSeconds} />}
         {restSeconds !== null && <Timer label={t('timer.rest')} seconds={restSeconds} />}
         {problem}
@@ -246,6 +265,12 @@ function SessionSteps({ date, isEarlier, session, onLeave }: StepsProps) {
           onPress={() => answer('partly_done')}
         />
         <Button quiet label={t('session.skip')} disabled={working} onPress={() => answer('skipped')} />
+        <Button
+          quiet
+          label={t('ask.open')}
+          disabled={working}
+          onPress={() => router.push({ pathname: '/ask', params: { exerciseId: exercise.id } })}
+        />
         {discomfort}
         <Button quiet label={t('session.pause')} disabled={working} onPress={onLeave} />
         {!changing && (

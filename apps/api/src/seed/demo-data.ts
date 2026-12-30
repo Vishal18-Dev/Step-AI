@@ -7,6 +7,7 @@ import { isoWeekday, isPlannedOn, programWeek } from '../programs/schedule.js';
 import { statusFromResults } from '../sessions/session-status.js';
 import { WORDING } from '../wording/wording.js';
 import { DEMO_EXERCISES, type DemoExerciseKey } from './demo-exercises.js';
+import { DEMO_ANSWERS, DEMO_FOR_PHYSIO, DEMO_SUGGESTION } from './demo-questions.js';
 import { DEMO_NEW_PATIENT, DEMO_PATIENTS, DEMO_PROGRAMS, DEMO_STAFF, type Habit } from './demo-people.js';
 
 const TIMEZONE = 'Asia/Kolkata';
@@ -172,6 +173,108 @@ export async function createDemoData(prisma: PrismaClient, password: string, now
     },
   });
   await addDemoProgress(prisma, now);
+  await addDemoSupport(prisma, now);
+}
+
+/**
+ * Questions, answers and measurements. Kept apart so that a demo made before these existed gets them
+ * too. Each part is added once.
+ */
+export async function addDemoSupport(prisma: PrismaClient, now = new Date()): Promise<void> {
+  const today = dayInTimezone(now, TIMEZONE);
+  const staff = (email: string) =>
+    prisma.clinicianProfile.findFirstOrThrow({ where: { user: { email } }, select: { id: true } });
+  const lead = await staff(DEMO_STAFF.lead.email);
+  const physiotherapist = await staff(DEMO_STAFF.physiotherapist.email);
+
+  if ((await prisma.readyAnswer.count({ where: { isPlaceholder: true } })) === 0) {
+    const decision = { isPlaceholder: true, approvedAt: now, decidedById: lead.id };
+    await prisma.readyAnswer.createMany({
+      data: [
+        ...[...DEMO_ANSWERS, ...DEMO_FOR_PHYSIO].map((topic) => ({ ...topic, ...decision })),
+        { ...DEMO_SUGGESTION, isPlaceholder: true, suggestedById: physiotherapist.id },
+      ],
+    });
+  }
+
+  for (const person of DEMO_PATIENTS) {
+    const patient = await prisma.patientProfile.findFirst({
+      where: { user: { email: person.email } },
+      select: {
+        id: true,
+        _count: { select: { outcomeRecords: true, strengthChecks: true, questions: true } },
+        programAssignments: {
+          orderBy: { assignedAt: 'asc' },
+          take: 1,
+          select: {
+            startsOn: true,
+            programVersion: {
+              select: {
+                sessions: {
+                  where: { kind: 'session' },
+                  select: { exercises: { select: { id: true }, orderBy: { position: 'asc' } } },
+                },
+              },
+            },
+          },
+        },
+      },
+    });
+    const [assignment] = patient?.programAssignments ?? [];
+    if (!patient || !assignment) continue;
+    const inWeek = (week: number) => addDays(fromDateColumn(assignment.startsOn), (week - 1) * 7);
+
+    if (patient._count.outcomeRecords === 0) {
+      for (const { week, ...outcome } of person.outcomes) {
+        await prisma.outcomeRecord.create({
+          data: {
+            ...outcome,
+            patientId: patient.id,
+            measuredOn: toDateColumn(inWeek(week)),
+            recordedById: physiotherapist.id,
+            recordedAt: at(inWeek(week), 11),
+          },
+        });
+      }
+    }
+    if (patient._count.strengthChecks === 0 && person.strengthChecks.length > 0) {
+      await prisma.patientProfile.update({
+        where: { id: patient.id },
+        data: { strengthCheckOnAt: at(inWeek(1), 11) },
+      });
+      await prisma.strengthCheck.createMany({
+        data: person.strengthChecks.map(({ week, stands }) => ({
+          id: demoId('strength', person.email, week),
+          patientId: patient.id,
+          stands,
+          counted: stands,
+          measuredAt: at(addDays(inWeek(week), 1), 18),
+          receivedAt: at(addDays(inWeek(week), 1), 18),
+        })),
+      });
+    }
+    if (patient._count.questions === 0) {
+      const exercise = assignment.programVersion.sessions[0]?.exercises[0];
+      for (const { daysAgo, text, reply } of person.questions) {
+        const topic = await prisma.readyAnswer.findFirst({ where: { question: text, answer: null } });
+        const askedAt = at(addDays(today, -daysAgo), 18, 40);
+        const repliedAt = at(addDays(today, 1 - daysAgo), 10, 5);
+        await prisma.patientQuestion.create({
+          data: {
+            id: demoId('question', person.email, text),
+            patientId: patient.id,
+            text,
+            reason: topic ? 'needs_physio' : 'not_understood',
+            readyAnswerId: topic?.id,
+            prescribedExerciseId: exercise?.id,
+            askedAt,
+            receivedAt: askedAt,
+            ...(reply ? { reply, repliedById: physiotherapist.id, repliedAt, replySeenAt: repliedAt } : {}),
+          },
+        });
+      }
+    }
+  }
 }
 
 /**

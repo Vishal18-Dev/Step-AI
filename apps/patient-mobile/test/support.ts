@@ -36,6 +36,8 @@ export const signedInReplies = {
   [`${base}/progress`]: { status: 200, body: emptyProgress },
   [`${base}/program`]: { status: 200, body: { program: null } },
   [`${base}/upcoming`]: { status: 200, body: { days: [] } },
+  [`${base}/inbox`]: { status: 200, body: { checkIn: null, newReplies: 0 } },
+  [`${base}/strength-checks`]: { status: 200, body: { isOn: false, items: [] } },
 };
 
 export type Reply = { status: number; body?: object; token?: string } | 'offline';

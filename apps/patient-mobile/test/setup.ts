@@ -19,4 +19,7 @@ jest.mock('expo-notifications', () => ({
   scheduleNotificationAsync: jest.fn(async () => 'id'),
 }));
 
+/** What the phone said aloud. */
+jest.mock('expo-speech', () => ({ speak: jest.fn(), stop: jest.fn(async () => undefined) }));
+
 beforeEach(() => store.removeAll(''));

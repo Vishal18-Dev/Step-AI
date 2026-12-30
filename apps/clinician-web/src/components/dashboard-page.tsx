@@ -21,8 +21,11 @@ export function DashboardPage({ me, title, action, children }: Props) {
           <strong>{t('name')}</strong> · {me.name}
         </p>
         <nav aria-label={t('sections')}>
+          <Link href="/today">{t('today')}</Link>
           <Link href="/patients">{t('patients')}</Link>
+          <Link href="/questions">{t('questions')}</Link>
           <Link href="/exercises">{t('exercises')}</Link>
+          <Link href="/group-results">{t('groupResults')}</Link>
           {me.canApproveExercises && <Link href="/team">{t('team')}</Link>}
           <Link href="/account">{t('account')}</Link>
         </nav>

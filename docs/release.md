@@ -9,11 +9,13 @@
 - [ ] Review the safety text and discomfort choices in `apps/api/src/wording/wording.ts`, and the emergency number, 112.
 - [ ] Write and approve the real exercises. Only a placeholder exists.
 - [ ] Decide how often discomfort reports are read, and by whom when the clinician is away. Nobody is alerted when one arrives.
+- [ ] Review the [prototype features](prototype-features.md) before switching them on for patients: the words that open the safety screen (`apps/api/src/questions/urgent-words.ts`), every ready answer, the measures, and the strength check.
+- [ ] Decide how often patients' questions are read and answered. Nobody is alerted when one arrives.
 - [ ] Confirm that asking patients nothing about their readiness to exercise is right for the clinic.
 
 ### A privacy reviewer
 
-- [ ] Review the privacy notice.
+- [ ] Review the privacy notice. It does not yet mention questions, strength checks or measurements.
 - [ ] Say which laws and approvals apply, including where the data may be stored.
 - [ ] Confirm that patient data is not used for research. That is the working assumption, and the notice promises it. If it changes, patients must be asked separately first.
 - [ ] **Decide how long records are kept and how they are deleted.** See the limits below.
@@ -59,6 +61,8 @@ They run on every pull request.
 | Partial, skipped and interrupted sessions                     | `first-slice`, app `session`                             |
 | Working offline never duplicates or overwrites                | `first-slice`, app `offline`                             |
 | Reminders respect the patient's choices                       | app `reminders`                                          |
+| Symptoms open the safety screen, never an answer              | `questions`, app `support-features`                      |
+| Only the clinical lead approves ready answers                 | `questions`                                              |
 | Sensitive actions are in the audit log, which can't be edited | `foundation`, `patient-isolation`, `sign-in`, `accounts` |
 | The API can't switch off those protections                    | `foundation`                                             |
 | Website accessibility (WCAG A and AA rules) and small screens | website `first-slice`, `clinician-sign-in`               |

@@ -16,6 +16,8 @@ import type { Env } from './config/env.js';
 import { DatabaseModule } from './database/database.module.js';
 import { ExercisesController } from './exercises/exercises.controller.js';
 import { ExercisesService } from './exercises/exercises.service.js';
+import { FollowUpsController } from './follow-ups/follow-ups.controller.js';
+import { TodayListController } from './follow-ups/today-list.controller.js';
 import { HealthController } from './health/health.controller.js';
 import { InvitationsController } from './invitations/invitations.controller.js';
 import { InvitationsService } from './invitations/invitations.service.js';
@@ -23,14 +25,19 @@ import { MeController } from './me/me.controller.js';
 import { MediaStorage } from './media/media-storage.js';
 import { MediaController } from './media/media.controller.js';
 import { OnboardingController } from './onboarding/onboarding.controller.js';
+import { OutcomesController } from './outcomes/outcomes.controller.js';
+import { StrengthChecksController } from './outcomes/strength-checks.controller.js';
 import { PatientsModule } from './patients/patients.module.js';
 import { ProgramsController } from './programs/programs.controller.js';
 import { ProgramsService } from './programs/programs.service.js';
+import { QuestionsController, WaitingQuestionsController } from './questions/questions.controller.js';
+import { ReadyAnswersController } from './questions/ready-answers.controller.js';
 import { AdherenceController } from './sessions/adherence.controller.js';
 import { AdherenceService } from './sessions/adherence.service.js';
 import { DayPlans } from './sessions/day-plans.js';
 import { SessionsController } from './sessions/sessions.controller.js';
 import { SessionsService } from './sessions/sessions.service.js';
+import { VisitSummaryController } from './visits/visit-summary.controller.js';
 import { WordingController } from './wording/wording.controller.js';
 
 @Module({})
@@ -76,6 +83,14 @@ export class AppModule {
         OnboardingController,
         DiscomfortController,
         WordingController,
+        QuestionsController,
+        WaitingQuestionsController,
+        ReadyAnswersController,
+        TodayListController,
+        FollowUpsController,
+        StrengthChecksController,
+        OutcomesController,
+        VisitSummaryController,
       ],
       providers: [
         { provide: APP_FILTER, useClass: ErrorFilter },
