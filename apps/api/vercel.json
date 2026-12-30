@@ -1,0 +1,9 @@
+{
+  "$schema": "https://openapi.vercel.sh/vercel.json",
+  "framework": null,
+  "installCommand": "pnpm install --frozen-lockfile --filter @step-ai/api...",
+  "buildCommand": "pnpm build",
+  "outputDirectory": "public",
+  "regions": ["sin1"],
+  "rewrites": [{ "source": "/(.*)", "destination": "/api" }]
+}

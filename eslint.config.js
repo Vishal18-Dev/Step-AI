@@ -22,7 +22,7 @@ export default tseslint.config(
     languageOptions: {
       globals: globals.node,
       parserOptions: {
-        projectService: true,
+        projectService: { allowDefaultProject: ['apps/api/api/index.js'] },
         tsconfigRootDir: import.meta.dirname,
       },
     },

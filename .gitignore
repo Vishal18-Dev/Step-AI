@@ -22,3 +22,6 @@ apps/patient-mobile/ios/
 apps/patient-mobile/android/
 next-env.d.ts
 expo-env.d.ts
+
+# Vercel project links
+.vercel/
