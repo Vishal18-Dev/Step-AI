@@ -2,7 +2,7 @@
 
 How to run Step AI on servers. Read [release.md](release.md) first: it lists what must be settled before a real patient uses it.
 
-No hosting company has been chosen, so this guide names what is needed and not where to click.
+For real patients no hosting company has been chosen, so this guide names what is needed and not where to click. For demonstrations with made-up people, see [An online demo](#an-online-demo).
 
 ## What runs where
 
@@ -174,3 +174,21 @@ The app needs a developer account with Apple and with Google, and an identifier 
 4. Raise `version` for each release.
 
 Apple asks about encryption, because the app encrypts what it stores. Google and Apple both ask what health data is collected. The clinic must answer these itself.
+
+## An online demo
+
+For showing Step AI with made-up people only. It is not a place for real patient data: the free plans have no backups to rely on, and nobody has reviewed them for that use.
+
+- **[Neon](https://neon.com)** holds the database and the exercise pictures, in Singapore (`aws-ap-southeast-1`).
+- **[Vercel](https://vercel.com)** runs two projects from this repository, `apps/api` and `apps/clinician-web`. Each folder's `vercel.json` says how to build it. The free plan is for personal or non-commercial use only.
+
+Both go to sleep when nobody uses them, so the first screen can be slow. Open the website a minute before a demonstration.
+
+1. In Neon, make a project and a private bucket. Create the tables and the API's role as in [First release](#first-release), using Neon's direct address (the one without `-pooler`).
+2. In Vercel, make a project for each folder, with that folder as its root directory.
+3. Give the API project the [settings](#settings) above, with these differences:
+   - `DATABASE_URL`: the API's role, at Neon's pooled address (with `-pooler`).
+   - `ALLOW_PLACEHOLDER_CONTENT`: `true`. Without it the API refuses to start, because nothing has been clinically reviewed.
+   - `NODEJS_HELPERS`: `0`, so that Vercel leaves requests for the API to read.
+4. Give the website project `API_URL`: the API project's public address.
+5. Deploy both. The website's `/api/v1/health` answers `{"status":"ok"}` when they work together.
