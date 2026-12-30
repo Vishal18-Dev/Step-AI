@@ -16,9 +16,14 @@ export default function DiscomfortScreen() {
   const patientId = usePatientId();
   const { add, waiting, refused, isStuck, sendNow } = useOutbox();
   const { state } = useSetup();
-  const { sessionId } = useLocalSearchParams<{ sessionId?: string }>();
-  const [chosen, setChosen] = useState<string[]>([]);
-  const [comment, setComment] = useState('');
+  // `feel` and `said` come from a question that sounded like a symptom. The patient can change both.
+  const { sessionId, feel, said } = useLocalSearchParams<{
+    sessionId?: string;
+    feel?: string;
+    said?: string;
+  }>();
+  const [chosen, setChosen] = useState<string[]>(feel ? [feel] : []);
+  const [comment, setComment] = useState(said ?? '');
   const [status, setStatus] = useState<'editing' | 'working' | 'saved' | 'notSaved'>('editing');
   const [callFailed, setCallFailed] = useState(false);
   const [id] = useState(() => randomUUID());
@@ -40,7 +45,8 @@ export default function DiscomfortScreen() {
 
   async function save() {
     setStatus('working');
-    const words = options.filter((option) => chosen.includes(option.id)).map(({ label }) => label);
+    const picked = options.filter((option) => chosen.includes(option.id));
+    const words = picked.map(({ label }) => label);
     try {
       await add({
         kind: 'discomfort',
@@ -49,7 +55,7 @@ export default function DiscomfortScreen() {
         body: {
           id,
           sessionId: sessionId ?? null,
-          optionIds: chosen,
+          optionIds: picked.map((option) => option.id),
           comment: comment.trim() || null,
           reportedAt: new Date().toISOString(),
         },

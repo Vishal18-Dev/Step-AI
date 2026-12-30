@@ -51,6 +51,18 @@ async function exerciseOnThePhone(request: APIRequestContext, code: string) {
     { id: randomUUID(), sessionId: null, optionIds: [], comment: 'A synthetic report', reportedAt: now() },
     headers,
   );
+  await post(
+    `/patients/${patientId}/questions`,
+    {
+      id: randomUUID(),
+      text: 'A synthetic question?',
+      topicId: null,
+      helped: false,
+      prescribedExerciseId: prescribed.exercises[0]?.id ?? null,
+      askedAt: new Date().toISOString(),
+    },
+    headers,
+  );
 }
 
 test.use({
@@ -145,4 +157,48 @@ test('a clinician adds a patient, assigns a program and sees the session they di
   await expectAccessible(page);
   await page.getByRole('link', { name: 'Test Patient New' }).click();
   await expect(page.getByText('Account: Active')).toBeVisible();
+
+  await page.getByRole('link', { name: 'Today' }).click();
+  const entry = page.getByRole('article', { name: 'Test Patient New' });
+  await expect(entry.getByText('1 question waiting')).toBeVisible();
+  await expectAccessible(page);
+  await entry.getByRole('link', { name: 'Reply to questions' }).click();
+  const question = page.getByRole('article', { name: 'A synthetic question?' });
+  await question.getByLabel('Your reply').fill('A synthetic reply');
+  await question.getByLabel(/^Suggest this as a ready answer/).check();
+  await question.getByLabel(/^Complete the sentence/).fill('about something synthetic');
+  await expectAccessible(page);
+  await question.getByRole('button', { name: 'Send reply' }).click();
+  await expect(question.getByText('Test Clinician B replied')).toBeVisible();
+  await page.getByRole('link', { name: 'Ready answers' }).click();
+  await expect(page.getByText('Suggested by Test Clinician B')).toBeVisible();
+  // Only the clinical lead decides.
+  await expect(page.getByRole('button', { name: 'Approve for all patients' })).toHaveCount(0);
+  await expectAccessible(page);
+
+  await page.getByRole('link', { name: 'Patients' }).click();
+  await page.getByRole('link', { name: 'Test Patient New' }).click();
+  await page.getByRole('link', { name: 'Visit summary' }).click();
+  await expect(page.getByText('Did all or part of 1 of 1 sessions.')).toBeVisible();
+  await page.getByLabel('Show records: Reported discomfort once.').click();
+  await expect(page.getByText('“A synthetic report”')).toBeVisible();
+  await page.getByRole('button', { name: 'This is wrong' }).first().click();
+  await expect(page.getByText('You or a colleague marked this as wrong today.')).toBeVisible();
+  await expectAccessible(page);
+
+  await page.getByRole('link', { name: 'Back to Test Patient New' }).click();
+  await page.getByRole('link', { name: 'Progress and measures' }).click();
+  await page.getByRole('button', { name: 'Save measures' }).click();
+  await expect(page.getByText('Enter at least one measurement.')).toBeVisible();
+  await page.getByLabel(/^Chair stands/).fill('9');
+  await page.getByRole('button', { name: 'Save measures' }).click();
+  await expect(page.getByRole('row', { name: /^Chair stands in 30 seconds 9/ })).toBeVisible();
+  await expect(page.getByLabel('Stage')).toHaveValue('middle');
+  await page.getByRole('button', { name: 'Switch on' }).click();
+  await expect(page.getByRole('button', { name: 'Switch off' })).toBeVisible();
+  await expectAccessible(page);
+
+  await page.getByRole('link', { name: 'Group results' }).click();
+  await expect(page.getByText(/invented/i).first()).toBeVisible();
+  await expectAccessible(page);
 });

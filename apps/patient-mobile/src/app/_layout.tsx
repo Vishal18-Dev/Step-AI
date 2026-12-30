@@ -65,6 +65,9 @@ function Screens({ show }: { show: 'signed-out' | 'welcome' | 'app' }) {
         <Stack.Screen name="session/[sessionId]" />
         <Stack.Screen name="exercise/[exerciseId]" />
         <Stack.Screen name="discomfort" />
+        <Stack.Screen name="ask" />
+        <Stack.Screen name="questions" />
+        <Stack.Screen name="strength-check" />
         <Stack.Screen name="reminders" />
         <Stack.Screen name="change-password" />
       </Stack.Protected>

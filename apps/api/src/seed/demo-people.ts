@@ -127,6 +127,19 @@ interface DemoPatient {
   comments: string[];
   /** Discomfort they reported, by the number of days before the demo was created. */
   reports: { daysAgo: number; option: string; comment: string; reviewed: boolean }[];
+  /** What the clinic measured, by program week. */
+  outcomes: {
+    stage: 'start' | 'middle';
+    week: number;
+    chairStands: number;
+    walkMetres: number;
+    hba1c: number | null;
+    healthRating: number;
+    medicineChanged?: boolean;
+  }[];
+  /** How often they stood up in 30 seconds, by program week. Empty means the check is switched off. */
+  strengthChecks: { week: number; stands: number }[];
+  questions: { daysAgo: number; text: string; reply?: string }[];
 }
 
 const steady: Habit = { completed: 0.86, partly: 0.07, skipped: 0.03 };
@@ -152,6 +165,19 @@ export const DEMO_PATIENTS: [DemoPatient, ...DemoPatient[]] = [
         reviewed: true,
       },
     ],
+    outcomes: [{ stage: 'start', week: 1, chairStands: 9, walkMetres: 380, hba1c: 8.1, healthRating: 55 }],
+    strengthChecks: [
+      { week: 1, stands: 9 },
+      { week: 3, stands: 10 },
+    ],
+    questions: [
+      {
+        daysAgo: 6,
+        text: 'I am travelling for two weeks. What should I do?',
+        reply:
+          'Thank you for telling me. I will change your schedule before you go, and you will see it in the app.',
+      },
+    ],
   },
   {
     email: 'rajesh@demo.step-ai.example',
@@ -162,6 +188,16 @@ export const DEMO_PATIENTS: [DemoPatient, ...DemoPatient[]] = [
     habits: [steady],
     comments: ['Walked in the park.', 'Good session.', 'Ready for a bit more.'],
     reports: [],
+    outcomes: [
+      { stage: 'start', week: 1, chairStands: 13, walkMetres: 470, hba1c: 7.6, healthRating: 65 },
+      { stage: 'middle', week: 6, chairStands: 15, walkMetres: 500, hba1c: null, healthRating: 72 },
+    ],
+    strengthChecks: [
+      { week: 1, stands: 13 },
+      { week: 3, stands: 14 },
+      { week: 5, stands: 15 },
+    ],
+    questions: [{ daysAgo: 1, text: 'This has become too easy. Can I do more?' }],
   },
   {
     email: 'fatima@demo.step-ai.example',
@@ -172,6 +208,11 @@ export const DEMO_PATIENTS: [DemoPatient, ...DemoPatient[]] = [
     habits: [low, middling],
     comments: ['Held on to the wall for the one-leg stand.', 'Tired after work.'],
     reports: [{ daysAgo: 2, option: 'feet', comment: 'A small blister after the walk.', reviewed: false }],
+    outcomes: [{ stage: 'start', week: 1, chairStands: 8, walkMetres: 300, hba1c: 7.9, healthRating: 50 }],
+    strengthChecks: [],
+    questions: [
+      { daysAgo: 2, text: 'My legs ache two days after the exercises. Should I rest or continue?' },
+    ],
   },
   {
     email: 'joseph@demo.step-ai.example',
@@ -182,6 +223,23 @@ export const DEMO_PATIENTS: [DemoPatient, ...DemoPatient[]] = [
     habits: [steady, steady, middling, low, stopped],
     comments: ['Travelling this week.', 'Hard to find the time.'],
     reports: [],
+    outcomes: [
+      { stage: 'start', week: 1, chairStands: 10, walkMetres: 410, hba1c: 8.4, healthRating: 50 },
+      {
+        stage: 'middle',
+        week: 6,
+        chairStands: 10,
+        walkMetres: 405,
+        hba1c: null,
+        healthRating: 50,
+        medicineChanged: true,
+      },
+    ],
+    strengthChecks: [
+      { week: 1, stands: 10 },
+      { week: 4, stands: 11 },
+    ],
+    questions: [],
   },
   {
     email: 'lakshmi@demo.step-ai.example',
@@ -199,6 +257,9 @@ export const DEMO_PATIENTS: [DemoPatient, ...DemoPatient[]] = [
         reviewed: false,
       },
     ],
+    outcomes: [],
+    strengthChecks: [],
+    questions: [],
   },
 ];
 

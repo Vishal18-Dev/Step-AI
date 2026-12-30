@@ -1,9 +1,10 @@
 import { useLocalSearchParams, useRouter } from 'expo-router';
-import { useCallback } from 'react';
+import { useCallback, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { fetchProgram } from '@/api/patient-api';
 import { ExerciseGuide } from '@/exercise/exercise-guide';
 import { useLoaded } from '@/exercise/use-loaded';
+import { VoicePartner } from '@/partner/voice-partner';
 import { usePatientId } from '@/session/session';
 import { Body, Button, Screen, Title } from '@/ui/components';
 import { Loading, LoadProblem } from '@/ui/loading';
@@ -22,6 +23,17 @@ function Exercise({ patientId, exerciseId }: { patientId: string; exerciseId: st
   const exercise = data?.program?.sessions
     .flatMap(({ exercises }) => exercises)
     .find(({ id }) => id === exerciseId);
+  const [withPartner, setWithPartner] = useState(false);
+  if (exercise && withPartner) {
+    return (
+      <VoicePartner
+        exercise={exercise}
+        canRecord={false}
+        onFinish={() => setWithPartner(false)}
+        onHurt={() => router.push('/discomfort')}
+      />
+    );
+  }
 
   return (
     <Screen>
@@ -32,6 +44,14 @@ function Exercise({ patientId, exerciseId }: { patientId: string; exerciseId: st
         <>
           <Title>{exercise.name}</Title>
           <ExerciseGuide exercise={exercise} />
+          {exercise.repetitions !== null && (
+            <Button label={t('partner.try')} onPress={() => setWithPartner(true)} />
+          )}
+          <Button
+            quiet
+            label={t('ask.open')}
+            onPress={() => router.push({ pathname: '/ask', params: { exerciseId: exercise.id } })}
+          />
         </>
       )}
       <Button

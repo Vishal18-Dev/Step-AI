@@ -644,6 +644,246 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/patients/{patientId}/questions/understand": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["Questions_understand"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/patients/{patientId}/questions": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["Questions_list"];
+        put?: never;
+        post: operations["Questions_ask"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/patients/{patientId}/questions/{questionId}/reply": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["Questions_reply"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/questions": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["WaitingQuestions_list"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/ready-answers": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["ReadyAnswers_list"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/ready-answers/{answerId}/decision": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["ReadyAnswers_decide"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/today-list": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["TodayList_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/patients/{patientId}/follow-ups": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["FollowUps_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/patients/{patientId}/inbox": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["FollowUps_inbox"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/patients/{patientId}/inbox/seen": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["FollowUps_seen"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/patients/{patientId}/strength-checks": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["StrengthChecks_list"];
+        put?: never;
+        post: operations["StrengthChecks_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/patients/{patientId}/strength-checks/switch": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["StrengthChecks_switch"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/patients/{patientId}/outcomes": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["Outcomes_get"];
+        put?: never;
+        post: operations["Outcomes_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/patients/{patientId}/visit-summary": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["VisitSummary_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/patients/{patientId}/visit-summary/flags": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["VisitSummary_flag"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/patients": {
         parameters: {
             query?: never;
@@ -1235,6 +1475,259 @@ export interface components {
                     label: string;
                 }[];
             };
+        };
+        QuestionText: {
+            text: string;
+        };
+        UnderstoodQuestion: {
+            /** @enum {string} */
+            outcome: "urgent" | "ready_answer" | "needs_physio" | "not_understood";
+            /** @description For an urgent question: the choice to tick on the discomfort screen */
+            urgentOptionId: string | null;
+            topic: {
+                /** Format: uuid */
+                id: string;
+                question: string;
+                /** @description Completes "You want to know ..." */
+                meaning: string;
+                answer: string | null;
+                source: string | null;
+                isPlaceholder: boolean;
+            } | null;
+        };
+        NewPatientQuestion: {
+            /**
+             * Format: uuid
+             * @description Created by the client. Repeating it has no second effect.
+             */
+            id: string;
+            text: string;
+            /**
+             * Format: uuid
+             * @description What the patient said they meant
+             */
+            topicId: string | null;
+            /** @description Whether the ready answer was what they needed */
+            helped: boolean;
+            /** Format: uuid */
+            prescribedExerciseId: string | null;
+            /** Format: date-time */
+            askedAt: string;
+        };
+        PatientQuestion: {
+            /** Format: uuid */
+            id: string;
+            /** Format: uuid */
+            patientId: string;
+            patientName: string;
+            text: string;
+            /** @enum {string} */
+            reason: "answered" | "not_understood" | "needs_physio" | "not_helped";
+            /** @description Why this kind of question needs a person */
+            needsPhysio: string | null;
+            /** @description The ready answer the patient was given */
+            shownAnswer: string | null;
+            /** @description The exercise that was open */
+            exercise: string | null;
+            /** Format: date-time */
+            askedAt: string;
+            reply: {
+                text: string;
+                by: string;
+                /** Format: date-time */
+                at: string;
+                seen: boolean;
+            } | null;
+        };
+        PatientQuestionList: {
+            items: components["schemas"]["PatientQuestion"][];
+        };
+        QuestionReply: {
+            reply: string;
+            /** @description Suggests the reply as a ready answer, under wording that names nobody */
+            suggestAs: {
+                question: string;
+                meaning: string;
+            } | null;
+        };
+        ReadyAnswerList: {
+            items: components["schemas"]["ReadyAnswer"][];
+        };
+        ReadyAnswer: {
+            /** Format: uuid */
+            id: string;
+            question: string;
+            meaning: string;
+            answer: string | null;
+            /** @description Set instead of an answer when the question always goes to a person */
+            needsPhysio: string | null;
+            source: string | null;
+            isPlaceholder: boolean;
+            suggestedBy: string | null;
+            /** @enum {string} */
+            status: "suggested" | "approved" | "declined";
+            decidedBy: string | null;
+        };
+        ReadyAnswerDecision: {
+            approve: boolean;
+        };
+        TodayList: {
+            items: components["schemas"]["TodayListEntry"][];
+            /** @description Patients with nothing that needs an answer */
+            othersCount: number;
+        };
+        TodayListEntry: {
+            /** Format: uuid */
+            patientId: string;
+            displayName: string;
+            /** @description Discomfort reports nobody has reviewed */
+            reports: {
+                /** Format: uuid */
+                id: string;
+                options: string[];
+                /** Format: date-time */
+                reportedAt: string;
+            }[];
+            /** @description 0 when too few to bring them up */
+            missedInARow: number;
+            questionsWaiting: number;
+            /** @description The last 14 days, oldest first, up to yesterday */
+            days: {
+                /** Format: date */
+                date: string;
+                /** @enum {string} */
+                state: "nothing_due" | "completed" | "partly" | "skipped" | "missed" | "open";
+            }[];
+        };
+        NewFollowUp: {
+            /** @enum {string} */
+            kind: "message" | "spoke";
+        };
+        FollowUp: {
+            /** @enum {string} */
+            kind: "message" | "spoke";
+            /** Format: date-time */
+            at: string;
+        };
+        Inbox: {
+            /** @description Their clinician asked how they can help, and they have not opened it yet */
+            checkIn: {
+                from: string;
+                /** Format: date-time */
+                at: string;
+            } | null;
+            newReplies: number;
+        };
+        InboxSeen: {
+            /** @enum {string} */
+            what: "check_in" | "replies";
+        };
+        StrengthChecks: {
+            /** @description Whether their clinician has switched the check on */
+            isOn: boolean;
+            /** @description Oldest first */
+            items: components["schemas"]["StrengthCheck"][];
+        };
+        StrengthCheck: {
+            /** Format: uuid */
+            id: string;
+            stands: number;
+            counted: number;
+            /** Format: date-time */
+            measuredAt: string;
+        };
+        NewStrengthCheck: {
+            /**
+             * Format: uuid
+             * @description Created by the client. Repeating it has no second effect.
+             */
+            id: string;
+            /** @description What the patient confirmed */
+            stands: number;
+            /** @description What the phone counted */
+            counted: number;
+            /** Format: date-time */
+            measuredAt: string;
+        };
+        StrengthCheckSwitch: {
+            on: boolean;
+        };
+        Outcomes: {
+            /** @description The latest for each stage, in order */
+            records: components["schemas"]["OutcomeRecord"][];
+            strengthCheckIsOn: boolean;
+            /** @description Oldest first */
+            strengthChecks: components["schemas"]["StrengthCheck"][];
+            /** @description What else happened, newest first */
+            events: {
+                /** @enum {string} */
+                kind: "program_changed" | "medicine_changed" | "discomfort";
+                /** Format: date */
+                on: string;
+                /** @description The program or what the patient felt. May be empty */
+                about: string;
+            }[];
+        };
+        OutcomeRecord: {
+            /** @enum {string} */
+            stage: "start" | "middle" | "end";
+            /** Format: date */
+            measuredOn: string;
+            chairStands: number | null;
+            walkMetres: number | null;
+            /** @description In percent */
+            hba1c: number | null;
+            /** @description The patient's own rating of their health */
+            healthRating: number | null;
+            /** @description Whether diabetes medicine changed since last time */
+            medicineChanged: boolean;
+            recordedBy: string;
+            /** Format: date-time */
+            recordedAt: string;
+        };
+        NewOutcomeRecord: {
+            /** @enum {string} */
+            stage: "start" | "middle" | "end";
+            /** Format: date */
+            measuredOn: string;
+            chairStands: number | null;
+            walkMetres: number | null;
+            /** @description In percent */
+            hba1c: number | null;
+            /** @description The patient's own rating of their health */
+            healthRating: number | null;
+            /** @description Whether diabetes medicine changed since last time */
+            medicineChanged: boolean;
+        };
+        VisitSummary: {
+            /** Format: date */
+            from: string;
+            /** Format: date */
+            to: string;
+            lines: components["schemas"]["VisitSummaryLine"][];
+        };
+        VisitSummaryLine: {
+            /** @enum {string} */
+            line: "done" | "missed" | "skipped" | "hard" | "strength" | "discomfort" | "questions";
+            value: number;
+            /** @description Sessions due for "done", sessions reported for "hard", the last value for "strength" */
+            compare: number | null;
+            /** @description What the line was worked out from */
+            records: {
+                /** Format: date */
+                on: string;
+                what: string;
+                /** @enum {string|null} */
+                status: "planned" | "in_progress" | "completed" | "partially_completed" | "skipped" | "missed" | null;
+                /** @description The patient's own words */
+                note: string | null;
+            }[];
+            /** @description A clinician said today that this line is wrong */
+            isFlagged: boolean;
+        };
+        VisitSummaryFlag: {
+            /** @enum {string} */
+            line: "done" | "missed" | "skipped" | "hard" | "strength" | "discomfort" | "questions";
         };
         PatientPage: {
             items: components["schemas"]["Patient"][];
@@ -2635,6 +3128,583 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["Wording"];
+                };
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    Questions_understand: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                patientId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["QuestionText"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["UnderstoodQuestion"];
+                };
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    Questions_list: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                patientId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PatientQuestionList"];
+                };
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    Questions_ask: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                patientId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["NewPatientQuestion"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PatientQuestion"];
+                };
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    Questions_reply: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                patientId: string;
+                questionId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["QuestionReply"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PatientQuestion"];
+                };
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    WaitingQuestions_list: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PatientQuestionList"];
+                };
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    ReadyAnswers_list: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ReadyAnswerList"];
+                };
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    ReadyAnswers_decide: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                answerId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ReadyAnswerDecision"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ReadyAnswer"];
+                };
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    TodayList_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TodayList"];
+                };
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    FollowUps_create: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                patientId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["NewFollowUp"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FollowUp"];
+                };
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    FollowUps_inbox: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                patientId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Inbox"];
+                };
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    FollowUps_seen: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                patientId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["InboxSeen"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Inbox"];
+                };
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    StrengthChecks_list: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                patientId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["StrengthChecks"];
+                };
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    StrengthChecks_create: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                patientId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["NewStrengthCheck"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["StrengthChecks"];
+                };
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    StrengthChecks_switch: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                patientId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["StrengthCheckSwitch"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["StrengthChecks"];
+                };
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    Outcomes_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                patientId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Outcomes"];
+                };
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    Outcomes_create: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                patientId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["NewOutcomeRecord"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Outcomes"];
+                };
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    VisitSummary_get: {
+        parameters: {
+            query?: {
+                days?: number;
+            };
+            header?: never;
+            path: {
+                patientId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["VisitSummary"];
+                };
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    VisitSummary_flag: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                patientId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["VisitSummaryFlag"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["VisitSummaryFlag"];
                 };
             };
             /** @description Error */

@@ -123,14 +123,16 @@ model RateLimit {
 // ---------------------------------------------------------------------------
 
 model PatientProfile {
-  id          String   @id @default(uuid()) @db.Uuid
+  id                String    @id @default(uuid()) @db.Uuid
   /// Empty until the patient activates their invitation.
-  userId      String?  @unique @map("user_id") @db.Uuid
-  displayName String   @map("display_name")
+  userId            String?   @unique @map("user_id") @db.Uuid
+  displayName       String    @map("display_name")
   /// IANA name, such as Asia/Kolkata. Schedules are shown in this timezone.
-  timezone    String
-  createdAt   DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
-  updatedAt   DateTime @updatedAt @map("updated_at") @db.Timestamptz(3)
+  timezone          String
+  /// Set while a clinician has the strength check switched on for this patient.
+  strengthCheckOnAt DateTime? @map("strength_check_on_at") @db.Timestamptz(3)
+  createdAt         DateTime  @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt         DateTime  @updatedAt @map("updated_at") @db.Timestamptz(3)
 
   user               User?               @relation(fields: [userId], references: [id], onDelete: Restrict)
   assignments        PatientAssignment[]
@@ -140,6 +142,11 @@ model PatientProfile {
   exerciseSessions   ExerciseSession[]
   discomfortReports  DiscomfortReport[]
   privacyAcceptances PrivacyAcceptance[]
+  questions          PatientQuestion[]
+  followUps          FollowUp[]
+  strengthChecks     StrengthCheck[]
+  outcomeRecords     OutcomeRecord[]
+  summaryFlags       SummaryFlag[]
 
   @@map("patient_profiles")
 }
@@ -160,6 +167,12 @@ model ClinicianProfile {
   exercisesWritten  ExerciseVersion[]   @relation("writtenBy")
   exercisesApproved ExerciseVersion[]   @relation("approvedBy")
   discomfortReviews DiscomfortReview[]
+  answersSuggested  ReadyAnswer[]       @relation("suggestedBy")
+  answersDecided    ReadyAnswer[]       @relation("decidedBy")
+  questionReplies   PatientQuestion[]
+  followUps         FollowUp[]
+  outcomeRecords    OutcomeRecord[]
+  summaryFlags      SummaryFlag[]
 
   @@map("clinician_profiles")
 }
@@ -381,6 +394,7 @@ model PrescribedExercise {
   prescribedSession PrescribedSession @relation(fields: [prescribedSessionId], references: [id], onDelete: Restrict)
   exerciseVersion   ExerciseVersion   @relation(fields: [exerciseVersionId], references: [id], onDelete: Restrict)
   records           ExerciseRecord[]
+  questions         PatientQuestion[]
 
   @@unique([prescribedSessionId, position])
   @@map("prescribed_exercises")
@@ -519,6 +533,158 @@ model PrivacyAcceptance {
 
   @@unique([patientId, version])
   @@map("privacy_acceptances")
+}
+
+// ---------------------------------------------------------------------------
+// Questions and answers
+// ---------------------------------------------------------------------------
+
+/// A question patients often ask. With an answer, approved patients' questions get it word for word.
+/// Without one, the question always goes to the physiotherapist, and `needsPhysio` says why.
+model ReadyAnswer {
+  id            String    @id @default(uuid()) @db.Uuid
+  question      String
+  /// Completes "You want to know ...", to check with the patient that they were understood.
+  meaning       String
+  answer        String?
+  needsPhysio   String?   @map("needs_physio")
+  source        String?
+  /// Stand-in content for demonstrations. Never clinically reviewed.
+  isPlaceholder Boolean   @map("is_placeholder")
+  suggestedById String?   @map("suggested_by_id") @db.Uuid
+  createdAt     DateTime  @default(now()) @map("created_at") @db.Timestamptz(3)
+  /// The clinical lead's decision. Patients are only ever given an approved answer.
+  approvedAt    DateTime? @map("approved_at") @db.Timestamptz(3)
+  declinedAt    DateTime? @map("declined_at") @db.Timestamptz(3)
+  decidedById   String?   @map("decided_by_id") @db.Uuid
+
+  suggestedBy ClinicianProfile? @relation("suggestedBy", fields: [suggestedById], references: [id], onDelete: Restrict)
+  decidedBy   ClinicianProfile? @relation("decidedBy", fields: [decidedById], references: [id], onDelete: Restrict)
+  questions   PatientQuestion[]
+
+  @@map("ready_answers")
+}
+
+enum QuestionReason {
+  /// The patient said the ready answer was what they needed, so nobody has to reply.
+  answered
+  not_understood
+  needs_physio
+  not_helped
+}
+
+/// What a patient asked, in their words. The phone creates the id, so sending it twice has no second effect.
+model PatientQuestion {
+  id                   String         @id @db.Uuid
+  patientId            String         @map("patient_id") @db.Uuid
+  text                 String
+  reason               QuestionReason
+  readyAnswerId        String?        @map("ready_answer_id") @db.Uuid
+  /// The ready answer as they saw it, because the wording can change later.
+  shownAnswer          String?        @map("shown_answer")
+  /// The exercise that was open when they asked.
+  prescribedExerciseId String?        @map("prescribed_exercise_id") @db.Uuid
+  askedAt              DateTime       @map("asked_at") @db.Timestamptz(3)
+  receivedAt           DateTime       @default(now()) @map("received_at") @db.Timestamptz(3)
+  reply                String?
+  repliedById          String?        @map("replied_by_id") @db.Uuid
+  repliedAt            DateTime?      @map("replied_at") @db.Timestamptz(3)
+  replySeenAt          DateTime?      @map("reply_seen_at") @db.Timestamptz(3)
+
+  patient            PatientProfile      @relation(fields: [patientId], references: [id], onDelete: Restrict)
+  readyAnswer        ReadyAnswer?        @relation(fields: [readyAnswerId], references: [id], onDelete: Restrict)
+  prescribedExercise PrescribedExercise? @relation(fields: [prescribedExerciseId], references: [id], onDelete: Restrict)
+  repliedBy          ClinicianProfile?   @relation(fields: [repliedById], references: [id], onDelete: Restrict)
+
+  @@index([patientId, receivedAt])
+  @@map("patient_questions")
+}
+
+// ---------------------------------------------------------------------------
+// Following up and measuring
+// ---------------------------------------------------------------------------
+
+enum FollowUpKind {
+  /// Asked in the app: "How can we help?"
+  message
+  spoke
+}
+
+/// A clinician got in touch after missed sessions. Sessions missed later put the patient back on the list.
+model FollowUp {
+  id          String       @id @default(uuid()) @db.Uuid
+  patientId   String       @map("patient_id") @db.Uuid
+  clinicianId String       @map("clinician_id") @db.Uuid
+  kind        FollowUpKind
+  createdAt   DateTime     @default(now()) @map("created_at") @db.Timestamptz(3)
+  /// When the patient opened the message.
+  seenAt      DateTime?    @map("seen_at") @db.Timestamptz(3)
+
+  patient   PatientProfile   @relation(fields: [patientId], references: [id], onDelete: Restrict)
+  clinician ClinicianProfile @relation(fields: [clinicianId], references: [id], onDelete: Restrict)
+
+  @@index([patientId, createdAt])
+  @@map("follow_ups")
+}
+
+/// How often a patient stood up from a chair in 30 seconds, as they confirmed it. Append-only.
+model StrengthCheck {
+  id         String   @id @db.Uuid
+  patientId  String   @map("patient_id") @db.Uuid
+  stands     Int
+  /// What the phone counted, before the patient corrected it.
+  counted    Int
+  measuredAt DateTime @map("measured_at") @db.Timestamptz(3)
+  receivedAt DateTime @default(now()) @map("received_at") @db.Timestamptz(3)
+
+  patient PatientProfile @relation(fields: [patientId], references: [id], onDelete: Restrict)
+
+  @@index([patientId, measuredAt])
+  @@map("strength_checks")
+}
+
+enum OutcomeStage {
+  start
+  middle
+  end
+}
+
+/// What the clinic measured. Append-only: a correction is a new row, and the last one for a stage counts.
+model OutcomeRecord {
+  id              String       @id @default(uuid()) @db.Uuid
+  patientId       String       @map("patient_id") @db.Uuid
+  stage           OutcomeStage
+  measuredOn      DateTime     @map("measured_on") @db.Date
+  chairStands     Int?         @map("chair_stands")
+  walkMetres      Int?         @map("walk_metres")
+  /// HbA1c, in percent.
+  hba1c           Decimal?     @db.Decimal(3, 1)
+  /// The patient's own rating of their health, from 0 to 100.
+  healthRating    Int?         @map("health_rating")
+  medicineChanged Boolean      @default(false) @map("medicine_changed")
+  recordedById    String       @map("recorded_by_id") @db.Uuid
+  recordedAt      DateTime     @default(now()) @map("recorded_at") @db.Timestamptz(3)
+
+  patient    PatientProfile   @relation(fields: [patientId], references: [id], onDelete: Restrict)
+  recordedBy ClinicianProfile @relation(fields: [recordedById], references: [id], onDelete: Restrict)
+
+  @@index([patientId, recordedAt])
+  @@map("outcome_records")
+}
+
+/// A clinician said that a line of the visit summary is wrong. Append-only.
+model SummaryFlag {
+  id          String   @id @default(uuid()) @db.Uuid
+  patientId   String   @map("patient_id") @db.Uuid
+  clinicianId String   @map("clinician_id") @db.Uuid
+  line        String
+  createdAt   DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+
+  patient   PatientProfile   @relation(fields: [patientId], references: [id], onDelete: Restrict)
+  clinician ClinicianProfile @relation(fields: [clinicianId], references: [id], onDelete: Restrict)
+
+  @@index([patientId, createdAt])
+  @@map("summary_flags")
 }
 
 // ---------------------------------------------------------------------------

@@ -56,7 +56,8 @@ button:disabled {
   cursor: progress;
 }
 
-button.quiet {
+button.quiet,
+.button.quiet {
   border: 1px solid var(--line);
   background: var(--surface);
   color: var(--ink);
@@ -287,7 +288,8 @@ td {
 
 .top nav {
   display: flex;
-  gap: 1.25rem;
+  flex-wrap: wrap;
+  gap: 0 1.25rem;
   margin-right: auto;
 }
 
@@ -384,4 +386,309 @@ dd {
 
 .link-to-copy {
   overflow-wrap: anywhere;
+}
+
+.stack {
+  display: grid;
+  gap: 1rem;
+}
+
+.stack > .panel,
+.stack > .panel > p {
+  margin: 0;
+}
+
+.stack > .panel {
+  display: grid;
+  gap: 0.75rem;
+  min-width: 0;
+}
+
+.rows {
+  padding-block: 0.5rem;
+}
+
+.rows > article {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 0.5rem 1rem;
+  padding: 0.75rem 0;
+}
+
+.rows > article + article {
+  border-top: 1px solid var(--line);
+}
+
+.tags {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.tag {
+  padding: 0.125rem 0.625rem;
+  border-radius: 1rem;
+  background: #e2efed;
+  color: var(--ink);
+  font-size: 0.875rem;
+  font-weight: 600;
+}
+
+.tag.urgent {
+  background: #fbe6e2;
+  color: #7f1f13;
+}
+
+.tag.waiting {
+  background: #fdf0d2;
+  color: #5c4100;
+}
+
+.days {
+  display: flex;
+  gap: 3px;
+}
+
+.days i {
+  width: 1.125rem;
+  height: 1.125rem;
+  border-radius: 3px;
+  background: #e6edec;
+}
+
+.days .completed {
+  background: #008a80;
+}
+
+.days .partly {
+  background: linear-gradient(to top, #008a80 50%, #cfe3e0 50%);
+}
+
+.days .skipped {
+  background: linear-gradient(#4c6361, #4c6361) center / 60% 2px no-repeat #e6edec;
+}
+
+.days .missed {
+  border: 2px solid var(--danger);
+  background: var(--surface);
+}
+
+.days .open {
+  border: 1px dashed #7d9391;
+  background: var(--surface);
+}
+
+blockquote {
+  margin: 0;
+  padding-left: 1rem;
+  border-left: 3px solid var(--line);
+  font-size: 1.125rem;
+}
+
+.facts {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.75rem 2rem;
+}
+
+.facts dd {
+  margin: 0;
+}
+
+.facts.numbers dd {
+  font-size: 1.5rem;
+  font-weight: 700;
+}
+
+.content label.check {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.75rem;
+}
+
+.content label.check input {
+  flex: none;
+  width: 1.25rem;
+  min-height: 1.25rem;
+  margin: 0.125rem 0 0;
+}
+
+summary {
+  min-height: 2.75rem;
+  padding: 0.5rem 0;
+  color: var(--accent);
+  cursor: pointer;
+}
+
+/* Charts. The marks use one color and differ in shape. Each chart has a table with the same numbers. */
+.plot {
+  position: relative;
+  height: 11rem;
+  margin: 1.5rem 0.5rem 0.25rem 2rem;
+  border-bottom: 1px solid #9db0ad;
+}
+
+.plot.low {
+  height: 6rem;
+}
+
+.plot .grid {
+  position: absolute;
+  right: 0;
+  left: 0;
+  border-top: 1px solid #e6edec;
+}
+
+.plot .grid span {
+  position: absolute;
+  top: -0.625rem;
+  left: -2rem;
+  color: var(--quiet);
+  font-size: 0.8125rem;
+}
+
+.plot svg {
+  position: absolute;
+  width: 100%;
+  height: 100%;
+}
+
+.plot .bar {
+  position: absolute;
+  bottom: 0;
+  width: min(1.5rem, 6%);
+  border-radius: 4px 4px 0 0;
+  background: #008a80;
+  transform: translateX(-50%);
+}
+
+.dot {
+  display: inline-block;
+  width: 12px;
+  height: 12px;
+  border: 2px solid #008a80;
+  border-radius: 50%;
+  background: #008a80;
+  box-shadow: 0 0 0 2px var(--surface);
+}
+
+.dot.hollow {
+  background: var(--surface);
+}
+
+.plot .dot,
+.lane .dot {
+  position: absolute;
+  transform: translate(-50%, 50%);
+}
+
+.plot .dot b {
+  position: absolute;
+  bottom: 0.75rem;
+  left: 50%;
+  transform: translateX(-50%);
+}
+
+.scale {
+  position: relative;
+  height: 1.25rem;
+  margin: 0 0.5rem 0 2rem;
+  color: var(--quiet);
+  font-size: 0.8125rem;
+}
+
+.scale span {
+  position: absolute;
+  transform: translateX(-50%);
+}
+
+.lane {
+  position: relative;
+  height: 8rem;
+  margin: 0.75rem 0.5rem 0.25rem 2rem;
+  border-bottom: 1px solid #9db0ad;
+}
+
+.lane .grid {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  border-left: 1px solid #e6edec;
+}
+
+.lane .grid.zero {
+  border-color: #7d9391;
+}
+
+.lane .middle {
+  position: absolute;
+  bottom: 0;
+  width: 3px;
+  height: 100%;
+  background: var(--ink);
+  transform: translateX(-50%);
+}
+
+[data-tip]:hover {
+  z-index: 2;
+}
+
+[data-tip]:hover::after {
+  position: absolute;
+  bottom: calc(100% + 0.5rem);
+  left: 50%;
+  width: max-content;
+  max-width: 14rem;
+  padding: 0.375rem 0.625rem;
+  border-radius: 0.375rem;
+  background: var(--ink);
+  color: #fff;
+  font:
+    400 0.875rem/1.4 system-ui,
+    sans-serif;
+  content: attr(data-tip);
+  transform: translateX(-50%);
+  pointer-events: none;
+}
+
+.legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.25rem 1.25rem;
+  margin: 0.5rem 0;
+}
+
+.legend span {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.meter {
+  display: grid;
+  grid-template-columns: minmax(7rem, 11rem) 1fr;
+  align-items: center;
+  gap: 0.25rem 0.75rem;
+  margin-bottom: 0.75rem;
+}
+
+.meter .track {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.meter .track i {
+  height: 1rem;
+  border-radius: 0 4px 4px 0;
+  background: #008a80;
+}
+
+.meter .help {
+  grid-column: 2;
 }
