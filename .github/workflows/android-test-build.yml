@@ -1,0 +1,70 @@
+# Builds the Android app for trying on a real phone, so nobody needs the Android tools on their computer.
+# Neither kind is for the store or for patients: both are signed with a key that is not secret.
+#
+#   test: loads the app's code from `expo start` on a computer on the same Wi-Fi.
+#   demo: works by itself, on any network, with an online Step AI. Made when an address is given.
+name: Android test build
+on:
+  workflow_dispatch:
+    inputs:
+      address:
+        description: Address of an online Step AI, starting with https://. Leave empty for the test app.
+        required: false
+  pull_request:
+    # Whatever can break the native build, which the other checks don't make.
+    paths:
+      - .github/workflows/android-test-build.yml
+      - apps/patient-mobile/app.json
+      - apps/patient-mobile/package.json
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    strategy:
+      fail-fast: false
+      matrix:
+        kind: ${{ fromJSON(github.event_name == 'pull_request' && '["test", "demo"]' || inputs.address && '["demo"]' || '["test"]') }}
+    env:
+      EXPO_NO_TELEMETRY: 1
+      CI: 1
+      KIND: ${{ matrix.kind }}
+      # A pull request only proves that the demo app builds, so it gets an address that leads nowhere.
+      ADDRESS: ${{ inputs.address || 'https://step-ai.example' }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with: { node-version-file: .nvmrc, cache: pnpm }
+      - uses: actions/setup-java@v4
+        with: { distribution: temurin, java-version: 17 }
+      - run: pnpm install --frozen-lockfile
+      - name: Use an identifier for testing only
+        working-directory: apps/patient-mobile
+        run: |
+          package=$([ "$KIND" = demo ] && echo ai.step.demo || echo ai.step.localtest)
+          jq --arg package "$package" '.expo.android.package = $package' app.json > app.test.json
+          mv app.test.json app.json
+      - run: npx expo prebuild --platform android --no-install
+        working-directory: apps/patient-mobile
+      # 64-bit ARM covers current phones, and keeps the build short.
+      - name: Build the app
+        working-directory: apps/patient-mobile/android
+        run: |
+          if [ "$KIND" = demo ]; then
+            [[ "$ADDRESS" == https://* ]] || { echo 'The address must start with https://'; exit 1; }
+            export EXPO_PUBLIC_API_URL="${ADDRESS%/}"
+            task=assembleRelease
+          else
+            task=assembleDebug
+          fi
+          ./gradlew "app:$task" --no-daemon -PreactNativeArchitectures=arm64-v8a
+          mv app/build/outputs/apk/*/app-*.apk "$RUNNER_TEMP/step-ai-$KIND.apk"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: step-ai-android-${{ matrix.kind }}
+          path: ${{ runner.temp }}/step-ai-${{ matrix.kind }}.apk
+          retention-days: 14
+          if-no-files-found: error
