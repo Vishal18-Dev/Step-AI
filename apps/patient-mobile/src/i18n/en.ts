@@ -95,7 +95,7 @@ export const en = {
     notSaved: 'That could not be saved on this phone. Please try again.',
   },
   exercise: {
-    placeholder: 'This is a placeholder for testing. It is not a real exercise.',
+    placeholder: 'Demo content, not clinically reviewed.',
     precautions: 'Precautions',
     pictureOffline: 'The picture needs an internet connection. It shows: {{description}}',
     gone: 'This exercise is no longer in your program.',

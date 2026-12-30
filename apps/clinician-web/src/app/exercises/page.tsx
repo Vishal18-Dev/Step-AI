@@ -15,6 +15,7 @@ export default async function ExercisesPage() {
   const me = await requireClinician();
   const { items } = required(await (await serverApi()).GET('/api/v1/exercises'));
   const t = await getTranslations('exercises');
+  const tProgram = await getTranslations('program');
 
   return (
     <DashboardPage
@@ -46,7 +47,12 @@ export default async function ExercisesPage() {
                       {(exercise.approved ?? exercise.draft)?.name}
                     </Link>
                   </td>
-                  <td>{t(`states.${stateOf(exercise)}`)}</td>
+                  <td>
+                    {t(`states.${stateOf(exercise)}`)}
+                    {(exercise.approved ?? exercise.draft)?.isPlaceholder && (
+                      <span className="warning"> {tProgram('placeholder')}</span>
+                    )}
+                  </td>
                 </tr>
               ))}
             </tbody>

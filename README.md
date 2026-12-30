@@ -35,6 +35,8 @@ pnpm db:seed
 
 `db:seed` prints the accounts and a new random password. It refuses to run in production.
 
+For a demonstration, use `pnpm db:demo` on an empty database instead. It adds made-up patients with a few weeks of progress, and exercises restated from public NHS and American College of Sports Medicine material (sources in `apps/api/src/seed/demo-exercises.ts`). No clinician has reviewed them, and the exercise screens say so. Run it again before a later demonstration to fill in the days since. It needs `ALLOW_PLACEHOLDER_CONTENT=true`, which must never be on for real patients.
+
 ## Run
 
 Start each in its own terminal:
