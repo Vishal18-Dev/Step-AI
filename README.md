@@ -58,6 +58,8 @@ Encrypted storage and reminders need the app's own build, not Expo Go. Phone and
 - **iPhone:** needs Xcode, CocoaPods and an Apple ID. Add an `ios.bundleIdentifier` of your own to `app.json`, without committing it. Then run `npx expo run:ios --device` in `apps/patient-mobile`.
 - **Android:** run the "Android test build" workflow on GitHub, download `step-ai-android-test` from it, and install the APK on the phone. Then run `pnpm --filter @step-ai/patient-mobile start` and enter the address it shows.
 
+For a demonstration away from your computer, run the same workflow with the `https://` address of an online Step AI. `step-ai-android-demo` then needs no computer and works on any network. See [An online demo](docs/deployment.md#an-online-demo) for the address.
+
 ## Check
 
 ```sh
