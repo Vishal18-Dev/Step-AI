@@ -96,7 +96,7 @@
     "change": "Change program",
     "version": "Version {number}",
     "summary": "{weeks, plural, one {# week} other {# weeks}} from {date}",
-    "placeholder": "Placeholder, not a real exercise",
+    "placeholder": "Demo content, not clinically reviewed",
     "sessionWeeks": "Weeks {from} to {to}",
     "snack": "Exercise snack, {count, plural, one {once a day} other {# times a day}}"
   },
@@ -104,6 +104,7 @@
     "sets": "{count, plural, one {# set} other {# sets}}",
     "repetitions": "{count, plural, one {# repetition} other {# repetitions}}",
     "durationSeconds": "{count, plural, one {# second} other {# seconds}}",
+    "durationMinutes": "{count, plural, one {# minute} other {# minutes}}",
     "restSeconds": "{count, plural, one {# second} other {# seconds}} rest"
   },
   "sessions": {
@@ -165,7 +166,7 @@
     "draftOfApproved": "Clinicians keep prescribing the approved version below until this change is approved.",
     "approvedTitle": "Approved version",
     "approvedBy": "Approved by {name} on {date}",
-    "placeholder": "Placeholder, not a real exercise",
+    "placeholder": "Demo content, not clinically reviewed",
     "name": "Name",
     "instructions": "Instructions",
     "precautions": "Precautions",

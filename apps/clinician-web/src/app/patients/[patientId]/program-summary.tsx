@@ -61,7 +61,9 @@ function Dosage({ exercise }: { exercise: Exercise }) {
   const t = useTranslations('dosage');
   const parts = (['sets', 'repetitions', 'durationSeconds', 'restSeconds'] as const).flatMap((field) => {
     const count = exercise[field];
-    return count === null ? [] : [t(field, { count })];
+    if (count === null) return [];
+    if (field === 'durationSeconds' && count % 60 === 0) return [t('durationMinutes', { count: count / 60 })];
+    return [t(field, { count })];
   });
   return (
     <>

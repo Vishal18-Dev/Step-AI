@@ -12,6 +12,7 @@
     "db:migrate": "prisma migrate deploy",
     "db:migrate:dev": "prisma migrate dev",
     "db:seed": "pnpm build && node --env-file-if-exists=.env dist/seed/main.js",
+    "db:demo": "pnpm build && node --env-file-if-exists=.env dist/seed/demo.js",
     "accounts": "node --env-file-if-exists=.env dist/accounts/main.js",
     "openapi:export": "pnpm build && node dist/openapi/export.js"
   },
