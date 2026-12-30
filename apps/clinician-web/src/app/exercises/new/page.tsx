@@ -7,7 +7,7 @@ export default async function NewExercisePage() {
   const me = await requireClinician();
   const t = await getTranslations('exerciseForm');
   return (
-    <DashboardPage signedInAs={me.name} title={t('titleNew')}>
+    <DashboardPage me={me} title={t('titleNew')}>
       <ExerciseForm exerciseId={null} current={null} />
     </DashboardPage>
   );

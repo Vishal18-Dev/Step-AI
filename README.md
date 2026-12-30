@@ -49,7 +49,7 @@ pnpm --filter @step-ai/patient-mobile start  # then press a for Android or i for
 
 `docker compose` runs both PostgreSQL and the storage for exercise photos and videos. In the synthetic data, Clinician A may approve exercises and Clinician B may not.
 
-Clinicians must set up an authenticator app the first time they sign in. Patients only need a password.
+Clinicians must set up an authenticator app the first time they sign in. Patients only need a password. New clinicians join from a link that the clinical lead creates on the Team page, and patients from a code on their own page.
 
 To try the whole path, sign in to the website as a clinician, add a patient, create an invitation code and publish a program for today. Then open the patient app, choose "I have an invitation code" and do the session. It appears on the patient's page on the website.
 

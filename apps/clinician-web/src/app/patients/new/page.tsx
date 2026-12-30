@@ -7,7 +7,7 @@ export default async function NewPatientPage() {
   const me = await requireClinician();
   const t = await getTranslations('patientForm');
   return (
-    <DashboardPage signedInAs={me.name} title={t('addTitle')}>
+    <DashboardPage me={me} title={t('addTitle')}>
       <PatientForm timezones={Intl.supportedValuesOf('timeZone')} />
     </DashboardPage>
   );

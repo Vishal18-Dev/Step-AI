@@ -27,6 +27,7 @@ export default function ProfileScreen() {
         )}
       </Card>
       <Button quiet label={t('reminders.title')} onPress={() => router.push('/reminders')} />
+      <Button quiet label={t('changePassword.title')} onPress={() => router.push('/change-password')} />
       <Card>
         <Heading>{t('welcome.privacy')}</Heading>
         <WordingSections sections={wording.privacy.sections} isReviewed={wording.isReviewed} />

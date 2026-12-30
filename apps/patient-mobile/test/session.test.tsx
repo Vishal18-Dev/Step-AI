@@ -143,3 +143,54 @@ describe('creating an account', () => {
     expect(calls).toHaveLength(0);
   });
 });
+
+describe('passwords', () => {
+  it('are replaced with a code from the clinic', async () => {
+    await SecureStore.deleteItemAsync(KEY);
+    let isValid = false;
+    const calls = serve({
+      '/password-resets/use': () =>
+        isValid
+          ? { status: 200, body: { done: true } }
+          : { status: 409, body: { error: { code: 'CODE_INVALID' } } },
+    });
+    await openApp();
+    await press('I forgot my password');
+    await fireEvent.changeText(await screen.findByLabelText('Reset code'), 'ABCDE-FGHJK');
+    await fireEvent.changeText(screen.getByLabelText(/^New password/), 'short');
+    await press('Save new password');
+    expect(await screen.findByText(/Choose a password with at least 12/)).toBeTruthy();
+    expect(calls).toHaveLength(0);
+
+    await fireEvent.changeText(screen.getByLabelText(/^New password/), 'another-long-password');
+    await press('Save new password');
+    expect(await screen.findByText(/This code does not work/)).toBeTruthy();
+    isValid = true;
+    await press('Save new password');
+    expect(await screen.findByText(/Your new password is saved/)).toBeTruthy();
+    await press('Back to sign in');
+    expect(await screen.findByLabelText('Email')).toBeTruthy();
+  });
+
+  it('are changed without signing this phone out', async () => {
+    let reply: Support.Reply = { status: 400, body: { code: 'INVALID_PASSWORD' } };
+    const { replies, calls } = serveSession();
+    replies['/auth/change-password'] = () => reply;
+    await openApp();
+    await fireEvent.press(await screen.findByText('Profile'));
+    await press('Change password');
+    await fireEvent.changeText(await screen.findByLabelText('Current password'), 'synthetic-password');
+    await fireEvent.changeText(screen.getByLabelText(/^New password/), 'another-long-password');
+    await press('Change password');
+    expect(await screen.findByText('That current password is not right.')).toBeTruthy();
+    expect(await SecureStore.getItemAsync(KEY)).toBe('token-1');
+
+    reply = { status: 200, token: 'token-2' };
+    await press('Change password');
+    expect(await screen.findByText('Your password is changed.')).toBeTruthy();
+    expect(await SecureStore.getItemAsync(KEY)).toBe('token-2');
+    expect(calls.at(-1)?.body).toMatchObject({ revokeOtherSessions: true });
+    await press('Back to Profile');
+    expect(await screen.findByText('Name: Test Patient A')).toBeTruthy();
+  });
+});

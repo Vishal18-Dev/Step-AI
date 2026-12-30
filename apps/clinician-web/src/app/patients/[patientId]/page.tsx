@@ -5,6 +5,7 @@ import { TallyText } from '@/components/tally-text';
 import { calendarDay } from '@/lib/calendar-day';
 import { requireClinician, required, serverApi } from '@/lib/server-api';
 import { InvitationCard } from './invitation-card';
+import { PasswordResetCard } from './password-reset-card';
 import { ProgramSummary } from './program-summary';
 import { ReviewReportButton } from './review-report-button';
 import { SessionTable } from './session-table';
@@ -26,7 +27,7 @@ export default async function PatientPage({ params }: PageProps<'/patients/[pati
   const format = await getFormatter();
 
   return (
-    <DashboardPage signedInAs={me.name} title={patient.displayName}>
+    <DashboardPage me={me} title={patient.displayName}>
       <p>
         <Link href="/patients">{t('patient.back')}</Link>
       </p>
@@ -165,6 +166,8 @@ export default async function PatientPage({ params }: PageProps<'/patients/[pati
           <SessionTable sessions={sessions.items} timezone={patient.timezone} />
         )}
       </section>
+
+      {patient.account === 'active' && <PasswordResetCard patientId={patient.id} />}
     </DashboardPage>
   );
 }

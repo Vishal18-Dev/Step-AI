@@ -13,7 +13,7 @@ export default async function EditPatientPage({ params }: PageProps<'/patients/[
     .then(required);
   const t = await getTranslations('patientForm');
   return (
-    <DashboardPage signedInAs={me.name} title={t('editTitle', { name: patient.displayName })}>
+    <DashboardPage me={me} title={t('editTitle', { name: patient.displayName })}>
       <PatientForm timezones={Intl.supportedValuesOf('timeZone')} patient={patient} />
     </DashboardPage>
   );

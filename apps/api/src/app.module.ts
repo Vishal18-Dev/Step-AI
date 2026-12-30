@@ -2,6 +2,9 @@ import { randomUUID } from 'node:crypto';
 import { type DynamicModule, Module } from '@nestjs/common';
 import { APP_FILTER } from '@nestjs/core';
 import { LoggerModule } from 'nestjs-pino';
+import { AccountCodesService } from './accounts/account-codes.service.js';
+import { AccountsController } from './accounts/accounts.controller.js';
+import { TeamController } from './accounts/team.controller.js';
 import { AccessModule } from './access/access.module.js';
 import { AuditModule } from './audit/audit.module.js';
 import { AuthModule } from './auth/auth.module.js';
@@ -63,6 +66,8 @@ export class AppModule {
         MeController,
         CliniciansController,
         InvitationsController,
+        AccountsController,
+        TeamController,
         ExercisesController,
         MediaController,
         ProgramsController,
@@ -75,6 +80,7 @@ export class AppModule {
       providers: [
         { provide: APP_FILTER, useClass: ErrorFilter },
         InvitationsService,
+        AccountCodesService,
         MediaStorage,
         ExercisesService,
         ProgramsService,

@@ -37,6 +37,9 @@ model User {
   twoFactors       TwoFactor[]
   patientProfile   PatientProfile?
   clinicianProfile ClinicianProfile?
+  passwordResets   PasswordReset[]   @relation("resetFor")
+  resetsCreated    PasswordReset[]   @relation("resetBy")
+  staffInvitations StaffInvitation[]
 
   @@map("users")
 }
@@ -194,6 +197,47 @@ model Invitation {
 
   @@index([patientId, createdAt])
   @@map("invitations")
+}
+
+/// Lets one new clinician create their own account.
+model StaffInvitation {
+  id                  String    @id @default(uuid()) @db.Uuid
+  /// Shown to colleagues and patients, so the person who invites decides it.
+  name                String
+  /// Only an operator can set this, so that nobody can hand out more access from the website.
+  canApproveExercises Boolean   @default(false) @map("can_approve_exercises")
+  /// Missing when an operator ran a command on the server.
+  createdById         String?   @map("created_by_id") @db.Uuid
+  codeHash            String    @unique @map("code_hash")
+  expiresAt           DateTime  @map("expires_at") @db.Timestamptz(3)
+  usedAt              DateTime? @map("used_at") @db.Timestamptz(3)
+  revokedAt           DateTime? @map("revoked_at") @db.Timestamptz(3)
+  createdAt           DateTime  @default(now()) @map("created_at") @db.Timestamptz(3)
+
+  createdBy User? @relation(fields: [createdById], references: [id], onDelete: Restrict)
+
+  @@map("staff_invitations")
+}
+
+/// Lets one person choose a new password. The clinic hands the code over after checking who asks.
+model PasswordReset {
+  id              String    @id @default(uuid()) @db.Uuid
+  userId          String    @map("user_id") @db.Uuid
+  /// Also forgets the authenticator app, so that the person sets up a new one.
+  resetsTwoFactor Boolean   @default(false) @map("resets_two_factor")
+  /// Missing when an operator ran a command on the server.
+  createdById     String?   @map("created_by_id") @db.Uuid
+  codeHash        String    @unique @map("code_hash")
+  expiresAt       DateTime  @map("expires_at") @db.Timestamptz(3)
+  usedAt          DateTime? @map("used_at") @db.Timestamptz(3)
+  revokedAt       DateTime? @map("revoked_at") @db.Timestamptz(3)
+  createdAt       DateTime  @default(now()) @map("created_at") @db.Timestamptz(3)
+
+  user      User  @relation("resetFor", fields: [userId], references: [id], onDelete: Restrict)
+  createdBy User? @relation("resetBy", fields: [createdById], references: [id], onDelete: Restrict)
+
+  @@index([userId])
+  @@map("password_resets")
 }
 
 // ---------------------------------------------------------------------------

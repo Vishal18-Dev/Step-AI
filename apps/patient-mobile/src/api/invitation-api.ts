@@ -7,3 +7,8 @@ export function activateAccount(input: {
 }): Promise<ApiResult<unknown>> {
   return resultOf(apiClient().POST('/api/v1/invitations/activate', { body: input }));
 }
+
+/** Uses a code from the clinic to choose a new password. */
+export function resetPassword(input: { code: string; password: string }): Promise<ApiResult<unknown>> {
+  return resultOf(apiClient().POST('/api/v1/password-resets/use', { body: input }));
+}

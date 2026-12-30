@@ -1,6 +1,13 @@
 import type { Me } from '@step-ai/contracts';
 import { createContext, type PropsWithChildren, use, useCallback, useEffect, useMemo, useState } from 'react';
-import { fetchMe, requestToken, revokeToken, type SignInError } from '@/api/session-api';
+import {
+  changePassword as requestPasswordChange,
+  type ChangePasswordError,
+  fetchMe,
+  requestToken,
+  revokeToken,
+  type SignInError,
+} from '@/api/session-api';
 import { forgetCopies } from '@/offline/cache';
 import { tokenStore } from './token-store';
 
@@ -14,6 +21,8 @@ export type SessionState =
 interface Session {
   state: SessionState;
   signIn: (email: string, password: string) => Promise<SignInError | null>;
+  /** Signs out every other device. This phone stays signed in. */
+  changePassword: (currentPassword: string, newPassword: string) => Promise<ChangePasswordError | null>;
   signOut: () => Promise<void>;
   retry: () => void;
 }
@@ -71,6 +80,15 @@ export function SessionProvider({ children }: PropsWithChildren) {
     return null;
   }, []);
 
+  const changePassword = useCallback(async (currentPassword: string, newPassword: string) => {
+    const token = await tokenStore.read();
+    if (!token) return 'failed';
+    const result = await requestPasswordChange(token, { currentPassword, newPassword });
+    if ('error' in result) return result.error;
+    await tokenStore.write(result.token);
+    return null;
+  }, []);
+
   const signOut = useCallback(async () => {
     const token = await tokenStore.read();
     await tokenStore.clear();
@@ -85,6 +103,9 @@ export function SessionProvider({ children }: PropsWithChildren) {
     restore();
   }, [restore]);
 
-  const session = useMemo(() => ({ state, signIn, signOut, retry }), [state, signIn, signOut, retry]);
+  const session = useMemo(
+    () => ({ state, signIn, changePassword, signOut, retry }),
+    [state, signIn, changePassword, signOut, retry],
+  );
   return <SessionContext value={session}>{children}</SessionContext>;
 }

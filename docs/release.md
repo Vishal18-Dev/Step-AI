@@ -52,6 +52,7 @@ They run on every pull request.
 | ------------------------------------------------------------- | -------------------------------------------------------- |
 | A patient can't reach another patient's data                  | `patient-isolation`, `first-slice`, `patient-screens`    |
 | A clinician can't reach patients who aren't theirs            | `patient-isolation`, `adherence`, `accounts`             |
+| Codes work once, expire, and can't be used by others          | `account-codes`, `first-slice`                           |
 | A patient can't change what is prescribed                     | `first-slice`, and database triggers                     |
 | Earlier program versions are kept                             | `first-slice`, `patient-screens`                         |
 | Nothing is completed without the patient saying so            | `first-slice`, app `session`                             |
@@ -78,13 +79,14 @@ Automatic rules find only some accessibility problems. Trying it with people is 
 
 - **A patient's records can't be deleted.** History is protected on purpose, so deleting needs a decision on what must be kept. Once there is one, it can be built.
 - Correcting covers the patient's name and timezone. A wrong session record stays, because history is never rewritten.
-- Exporting a patient's data and managing staff are commands for whoever runs the server, not screens.
+- Exporting a patient's data and moving patients to another clinician are commands for whoever runs the server, not screens.
 - Uploaded photos and videos that no exercise uses are not cleaned up.
 
 **Signing in**
 
-- Nobody can reset or change their own password. The clinic does it with a command.
-- Invitation codes are handed over by the clinician. Step AI sends no email or text messages.
+- Someone who forgets their password needs a code from the clinic, so they can't get back in while it is closed. The clinical lead's own code comes from whoever runs the server.
+- Step AI sends no email or text messages, so email addresses are not checked. A clinician sees a patient's address when they create a reset code.
+- Nobody can change the email they sign in with.
 
 **Patient app**
 

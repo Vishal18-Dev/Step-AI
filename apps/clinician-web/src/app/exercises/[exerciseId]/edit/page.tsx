@@ -13,7 +13,7 @@ export default async function EditExercisePage({ params }: PageProps<'/exercises
   const t = await getTranslations('exerciseForm');
   const current = exercise.draft ?? exercise.approved;
   return (
-    <DashboardPage signedInAs={me.name} title={t('titleEdit')}>
+    <DashboardPage me={me} title={t('titleEdit')}>
       <p>
         <Link href={`/exercises/${exerciseId}`}>{current?.name}</Link>
       </p>

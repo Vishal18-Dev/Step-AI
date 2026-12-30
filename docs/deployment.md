@@ -38,7 +38,7 @@ Keep secrets in the host's secret store, never in the repository or an image.
 
 The website needs one setting, `API_URL`: the API's private address.
 
-**Keep a copy of `BETTER_AUTH_SECRET` apart from the database backups.** Without it, a restored database works, but every authenticator app and unused invitation code stops working. Changing it has the same effect.
+**Keep a copy of `BETTER_AUTH_SECRET` apart from the database backups.** Without it, a restored database works, but every authenticator app and unused code stops working. Changing it has the same effect.
 
 ### Load balancer
 
@@ -79,10 +79,10 @@ Start the API, then the website. Both are ready when `https://<website>/api/v1/h
 Add the clinical lead, inside a running API container:
 
 ```sh
-node dist/accounts/main.js add-clinician --email <email> --name "<name>" --approver
+node dist/accounts/main.js invite-clinician --name "<name>" --approver
 ```
 
-It prints a password once. Give it to them in person or by phone. They set up an authenticator app when they first sign in. Never run the seed command: it makes synthetic people, and refuses to run in production.
+It prints a link once. Send it only to them. They choose their own email and password, then set up an authenticator app. From then on they invite the other clinicians on the website's Team page. Never run the seed command: it makes synthetic people, and refuses to run in production.
 
 ## Later releases
 
@@ -97,16 +97,18 @@ It prints a password once. Give it to them in person or by phone. They set up an
 
 ## Staff accounts
 
+The clinical lead invites, resets and locks out clinicians on the website's Team page. The rest needs a command.
+
 Run these inside a running API container, as `node dist/accounts/main.js <command>`. Each one is written to the audit log.
 
-| Command                                             | When                                                         |
-| --------------------------------------------------- | ------------------------------------------------------------ |
-| `add-clinician --email <e> --name <n> [--approver]` | Someone joins                                                |
-| `set-approver <email> yes\|no`                      | The clinical lead changes                                    |
-| `transfer-patients <from> <to>`                     | Before someone leaves                                        |
-| `deactivate <email>`, `reactivate <email>`          | Someone leaves, or a phone or account may be in wrong hands  |
-| `reset-sign-in <email>`                             | A lost password or authenticator app. Works for patients too |
-| `export-patient <patient id>`                       | A patient asks for their data. The output is sensitive       |
+| Command                                    | When                                                        |
+| ------------------------------------------ | ----------------------------------------------------------- |
+| `invite-clinician --name <n> [--approver]` | The first clinical lead joins, or another one               |
+| `set-approver <email> yes\|no`             | The clinical lead changes                                   |
+| `transfer-patients <from> <to>`            | Before someone leaves                                       |
+| `deactivate <email>`, `reactivate <email>` | Someone leaves, or a phone or account may be in wrong hands |
+| `reset-sign-in <email>`                    | The clinical lead lost their password or authenticator app  |
+| `export-patient <patient id>`              | A patient asks for their data. The output is sensitive      |
 
 **Check who is asking before `reset-sign-in`**, for example by calling the number the clinic already has.
 

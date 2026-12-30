@@ -1,6 +1,6 @@
 import { randomUUID } from 'node:crypto';
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
-import { hashInvitationCode } from '../src/invitations/invitation-code.js';
+import { hashCode } from '../src/invitations/invitation-code.js';
 import { SYNTHETIC } from '../src/seed/synthetic-data.js';
 import { type Harness, PASSWORD, startHarness, testEnv } from './support/harness.js';
 
@@ -148,7 +148,9 @@ describe('invitations', () => {
 
   it('forgive how a person types the code', () => {
     const { BETTER_AUTH_SECRET: secret } = testEnv('unused');
-    expect(hashInvitationCode(' 0ab1c 23def', secret)).toBe(hashInvitationCode('OABIC-23DEF', secret));
+    expect(hashCode('invitation', ' 0ab1c 23def', secret)).toBe(
+      hashCode('invitation', 'OABIC-23DEF', secret),
+    );
   });
 
   it('do not use up the code when the email already has an account', async () => {

@@ -1,5 +1,6 @@
 'use client';
 
+import Link from 'next/link';
 import { useTranslations } from 'next-intl';
 import { ActionForm, Field, textFrom } from '@/components/action-form';
 import { CardPage } from '@/components/card-page';
@@ -29,6 +30,11 @@ export default function SignInPage() {
         <Field label={t('email')} name="email" type="email" autoComplete="username" />
         <Field label={t('password')} name="password" type="password" autoComplete="current-password" />
       </ActionForm>
+      <p className="after-form">
+        <Link href="/reset-password">{t('forgot')}</Link>
+        <br />
+        <Link href="/join">{t('join')}</Link>
+      </p>
     </CardPage>
   );
 }

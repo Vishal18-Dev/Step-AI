@@ -39,7 +39,7 @@ export default async function ProgramPage({
   const t = await getTranslations('builder');
 
   return (
-    <DashboardPage signedInAs={me.name} title={current ? t('titleChange') : t('titleNew')}>
+    <DashboardPage me={me} title={current ? t('titleChange') : t('titleNew')}>
       <p>
         <Link href={`/patients/${patientId}`}>{patient.displayName}</Link>
       </p>

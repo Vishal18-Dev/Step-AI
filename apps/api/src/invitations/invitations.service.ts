@@ -8,7 +8,7 @@ import { ApiError } from '../common/api-error.js';
 import { ENV, type Env } from '../config/env.js';
 import { PrismaService } from '../database/prisma.service.js';
 import { lockPatient } from '../patients/lock-patient.js';
-import { hashInvitationCode, newInvitationCode } from './invitation-code.js';
+import { hashCode, newCode } from './invitation-code.js';
 
 const VALID_FOR_DAYS = 7;
 
@@ -43,7 +43,7 @@ export class InvitationsService {
     requestId?: string,
   ): Promise<z.infer<typeof invitationSchema>> {
     await this.access.assertCanAccess(principal, patientId, requestId);
-    const code = newInvitationCode();
+    const code = newCode();
     const now = new Date();
     const expiresAt = new Date(now.getTime() + VALID_FOR_DAYS * 86_400_000);
 
@@ -61,7 +61,7 @@ export class InvitationsService {
         data: {
           patientId,
           createdById: principal.clinicianId,
-          codeHash: hashInvitationCode(code, this.env.BETTER_AUTH_SECRET),
+          codeHash: hashCode('invitation', code, this.env.BETTER_AUTH_SECRET),
           expiresAt,
         },
       });
@@ -81,7 +81,7 @@ export class InvitationsService {
 
   /** Creates the account for the one patient the code belongs to. */
   async activate(input: z.infer<typeof activationSchema>, requestId?: string): Promise<void> {
-    const codeHash = hashInvitationCode(input.code, this.env.BETTER_AUTH_SECRET);
+    const codeHash = hashCode('invitation', input.code, this.env.BETTER_AUTH_SECRET);
     const usable = { codeHash, usedAt: null, revokedAt: null, expiresAt: { gt: new Date() } };
 
     // Checked before the slow password hash, so guessing codes costs the server little.
