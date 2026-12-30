@@ -37,6 +37,31 @@ export async function requestToken(
   return token ? { token } : { error: 'failed' };
 }
 
+export type ChangePasswordError = 'wrongPassword' | 'tooManyAttempts' | 'unreachable' | 'failed';
+
+/** Ends every session of this person and returns a new one for this phone. */
+export async function changePassword(
+  token: string,
+  input: { currentPassword: string; newPassword: string },
+): Promise<{ token: string } | { error: ChangePasswordError }> {
+  let response: Response;
+  try {
+    response = await authRequest('/change-password', {
+      token,
+      body: { ...input, revokeOtherSessions: true },
+    });
+  } catch {
+    return { error: 'unreachable' };
+  }
+  if (response.status === 429) return { error: 'tooManyAttempts' };
+  if (!response.ok) {
+    const body = (await response.json().catch(() => ({}))) as { code?: string };
+    return { error: body.code === 'INVALID_PASSWORD' ? 'wrongPassword' : 'failed' };
+  }
+  const newToken = response.headers.get('set-auth-token');
+  return newToken ? { token: newToken } : { error: 'failed' };
+}
+
 /** Ends the session on the server. Signing out of the phone must work even if this fails. */
 export async function revokeToken(token: string): Promise<void> {
   try {

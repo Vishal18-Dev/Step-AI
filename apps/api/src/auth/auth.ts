@@ -1,5 +1,6 @@
 import { betterAuth } from 'better-auth';
 import { prismaAdapter } from 'better-auth/adapters/prisma';
+import { createAuthMiddleware } from 'better-auth/api';
 import { bearer, twoFactor } from 'better-auth/plugins';
 import type { AuditService } from '../audit/audit.service.js';
 import type { Env } from '../config/env.js';
@@ -34,6 +35,18 @@ export function createAuth(env: Env, prisma: PrismaService, audit: AuditService)
     },
     // The phone app sends its session as a bearer token; the website uses an HTTP-only cookie.
     plugins: [bearer({ requireSignature: true }), twoFactor({ issuer: 'Step AI' })],
+    hooks: {
+      after: createAuthMiddleware(async (ctx) => {
+        const userId = ctx.context.session?.user.id;
+        if (ctx.path !== '/change-password' || !userId || ctx.context.returned instanceof Error) return;
+        await audit.record({
+          action: 'account.password_changed',
+          actorUserId: userId,
+          targetType: 'user',
+          targetId: userId,
+        });
+      }),
+    },
     databaseHooks: {
       session: {
         create: {

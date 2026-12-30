@@ -3,10 +3,10 @@ import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import type { ApiFailure } from '@/api/client';
 import { activateAccount } from '@/api/invitation-api';
+import { MIN_PASSWORD_LENGTH } from '@/session/password';
 import { useSession } from '@/session/session';
-import { Body, Button, ErrorMessage, Screen, TextField, Title } from '@/ui/components';
+import { Body, Button, ErrorMessage, NewPasswordField, Screen, TextField, Title } from '@/ui/components';
 
-const MIN_PASSWORD_LENGTH = 12;
 type Problem = 'invitation' | 'emailInUse' | 'shortPassword' | 'tooManyAttempts' | 'unreachable' | 'failed';
 
 function problemFrom(failure: ApiFailure): Problem {
@@ -21,7 +21,6 @@ export default function ActivateScreen() {
   const [code, setCode] = useState('');
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
-  const [showPassword, setShowPassword] = useState(false);
   const [problem, setProblem] = useState<Problem | null>(null);
   const [working, setWorking] = useState(false);
 
@@ -66,19 +65,12 @@ export default function ActivateScreen() {
         inputMode="email"
         textContentType="username"
       />
-      <TextField
+      <NewPasswordField
         label={t('activate.password')}
+        showLabel={t('activate.showPassword')}
+        hideLabel={t('activate.hidePassword')}
         value={password}
         onChangeText={setPassword}
-        autoCapitalize="none"
-        autoComplete="new-password"
-        secureTextEntry={!showPassword}
-        textContentType="newPassword"
-      />
-      <Button
-        quiet
-        label={showPassword ? t('activate.hidePassword') : t('activate.showPassword')}
-        onPress={() => setShowPassword(!showPassword)}
       />
       {problem && <ErrorMessage>{t(`activate.errors.${problem}`)}</ErrorMessage>}
       <Button

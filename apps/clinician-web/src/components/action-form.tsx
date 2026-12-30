@@ -5,6 +5,8 @@ import { type ReactNode, useState } from 'react';
 
 interface Props {
   submitLabel: string;
+  /** For a lesser action, beside others. */
+  quiet?: boolean;
   children?: ReactNode;
   /** Returns a message to show, or null when it worked. */
   action: (form: FormData) => Promise<string | null>;
@@ -17,7 +19,7 @@ export function textFrom(form: FormData, name: string): string {
 }
 
 /** A form that shows its own progress and errors. */
-export function ActionForm({ submitLabel, children, action }: Props) {
+export function ActionForm({ submitLabel, quiet = false, children, action }: Props) {
   const t = useTranslations('common');
   const [error, setError] = useState<string | null>(null);
   const [working, setWorking] = useState(false);
@@ -47,7 +49,7 @@ export function ActionForm({ submitLabel, children, action }: Props) {
           {error}
         </p>
       )}
-      <button type="submit" disabled={working}>
+      <button type="submit" className={quiet ? 'quiet' : undefined} disabled={working}>
         {working ? t('working') : submitLabel}
       </button>
     </form>
@@ -64,6 +66,7 @@ interface FieldProps {
   defaultValue?: string | number;
   min?: number;
   max?: number;
+  minLength?: number;
   maxLength?: number;
   help?: string;
 }

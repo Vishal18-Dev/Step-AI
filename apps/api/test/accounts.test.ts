@@ -1,5 +1,6 @@
 import { randomUUID } from 'node:crypto';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+import { AccountCodesService } from '../src/accounts/account-codes.service.js';
 import { Accounts } from '../src/accounts/accounts.js';
 import { AuditService } from '../src/audit/audit.service.js';
 import { PrismaService } from '../src/database/prisma.service.js';
@@ -8,6 +9,7 @@ import { type Harness, PASSWORD, startHarness } from './support/harness.js';
 
 let h: Harness;
 let accounts: Accounts;
+let codes: AccountCodesService;
 let clinicianA: string;
 let clinicianB: string;
 let patientA: string;
@@ -16,6 +18,7 @@ beforeAll(async () => {
   h = await startHarness();
   // With the API's own limited role, as on a server.
   accounts = new Accounts(h.app.get(PrismaService), h.app.get(AuditService));
+  codes = h.app.get(AccountCodesService);
   clinicianA = await h.signInWithTwoFactor(SYNTHETIC.clinicianA.email);
   clinicianB = await h.signInWithTwoFactor(SYNTHETIC.clinicianB.email);
   patientA = await h.signIn(SYNTHETIC.patientA.email);
@@ -29,16 +32,19 @@ const actionsOn = async (targetId: string) =>
 
 describe('commands for the operator', () => {
   const email = 'new.lead@step-ai.example';
+  const password = 'chosen-by-the-lead';
 
-  it('add a clinician, who must still set up an authenticator app', async () => {
-    const input = { email: 'New.Lead@step-ai.example', name: 'Test Lead', canApproveExercises: true };
-    const password = await accounts.addClinician(input);
+  it('invite a clinical lead, who chooses their own password and must set up an authenticator app', async () => {
+    const { code } = await codes.inviteClinician({ name: 'Test Lead', canApproveExercises: true });
+    await h
+      .post('/staff-invitations/accept', { code, email: 'New.Lead@step-ai.example', password })
+      .expect(200);
     const response = await h.passwordSignIn(email, password).expect(200);
     const token = response.headers['set-auth-token'] as string;
     const me = (await h.get('/me', token).expect(200)).body;
     expect(me).toMatchObject({ role: 'clinician', canApproveExercises: true, twoFactorSetupRequired: true });
     await h.get('/patients', token).expect(403);
-    await expect(accounts.addClinician(input)).rejects.toThrow('already has an account');
+    await h.get('/team', token).expect(403);
   });
 
   it('change who approves exercises, at once', async () => {
@@ -50,7 +56,6 @@ describe('commands for the operator', () => {
   });
 
   it('sign a deactivated person out, and let them back in', async () => {
-    const password = await accounts.resetSignIn(email);
     const token = (await h.passwordSignIn(email, password).expect(200)).headers['set-auth-token'] as string;
     await accounts.setActive(email, false);
     await h.get('/me', token).expect(401);
@@ -59,16 +64,14 @@ describe('commands for the operator', () => {
     await h.get('/me', again.headers['set-auth-token']).expect(200);
 
     const { id } = await h.prisma.user.findUniqueOrThrow({ where: { email } });
-    expect(await actionsOn(id)).toEqual([
-      'account.created',
-      'account.sign_in_reset',
-      'account.deactivated',
-      'account.reactivated',
-    ]);
+    expect(await actionsOn(id)).toEqual(['account.created', 'account.deactivated', 'account.reactivated']);
   });
 
   it('replace a lost password and authenticator app', async () => {
-    const password = await accounts.resetSignIn(SYNTHETIC.clinicianB.email);
+    const userId = await accounts.userIdOf(SYNTHETIC.clinicianB.email);
+    const { code } = await codes.createReset(userId, { resetsTwoFactor: true });
+    await h.get('/me', clinicianB).expect(200);
+    await h.post('/password-resets/use', { code, password }).expect(200);
     await h.get('/me', clinicianB).expect(401);
     await h.passwordSignIn(SYNTHETIC.clinicianB.email, PASSWORD).expect(401);
     const { headers } = await h.passwordSignIn(SYNTHETIC.clinicianB.email, password).expect(200);

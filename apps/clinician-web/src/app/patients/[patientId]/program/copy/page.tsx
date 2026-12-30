@@ -18,7 +18,7 @@ export default async function CopyProgramPage({
   const patients = await getTranslations('patients');
 
   return (
-    <DashboardPage signedInAs={me.name} title={t('title')}>
+    <DashboardPage me={me} title={t('title')}>
       <p>
         <Link href={`/patients/${patientId}/program`}>{t('back')}</Link>
       </p>

@@ -1,47 +1,16 @@
-import { randomBytes } from 'node:crypto';
-import { hashPassword } from 'better-auth/crypto';
-import type { AuditService } from '../audit/audit.service.js';
+import type { AuditEntry, AuditService } from '../audit/audit.service.js';
 import type { PrismaService } from '../database/prisma.service.js';
 import type { Prisma } from '../generated/prisma/client.js';
 
-const newPassword = () => randomBytes(15).toString('base64url');
-
 /**
- * What an operator can do to accounts, from a command on the server. There is no web page for it, so
- * no signed-in person can give themselves more access. Every change is in the audit log.
+ * What an operator can do to accounts, from a command on the server. Only `setActive` is also on the
+ * website, so no signed-in person can give themselves more access. Every change is in the audit log.
  */
 export class Accounts {
   constructor(
     private readonly prisma: PrismaService,
     private readonly audit: AuditService,
   ) {}
-
-  /** Returns a password to hand over. The clinician must then set up an authenticator app. */
-  async addClinician(input: { email: string; name: string; canApproveExercises: boolean }): Promise<string> {
-    const email = input.email.toLowerCase();
-    if (await this.prisma.user.findUnique({ where: { email } })) {
-      throw new Error('That email already has an account.');
-    }
-    const password = newPassword();
-    const hash = await hashPassword(password);
-    await this.prisma.$transaction(async (tx) => {
-      const user = await tx.user.create({
-        data: {
-          email,
-          name: input.name,
-          role: 'clinician',
-          clinicianProfile: {
-            create: { displayName: input.name, canApproveExercises: input.canApproveExercises },
-          },
-        },
-      });
-      await tx.account.create({
-        data: { userId: user.id, accountId: user.id, providerId: 'credential', password: hash },
-      });
-      await this.audit.record({ action: 'account.created', targetType: 'user', targetId: user.id }, tx);
-    });
-    return password;
-  }
 
   async setApprover(email: string, canApproveExercises: boolean): Promise<void> {
     await this.prisma.$transaction(async (tx) => {
@@ -55,7 +24,11 @@ export class Accounts {
   }
 
   /** Works at once, also for someone who is signed in. Their history stays. */
-  async setActive(email: string, isActive: boolean): Promise<void> {
+  async setActive(
+    email: string,
+    isActive: boolean,
+    origin: Pick<AuditEntry, 'actorUserId' | 'requestId'> = {},
+  ): Promise<void> {
     await this.prisma.$transaction(async (tx) => {
       const { id } = await findUser(tx, email);
       await tx.user.update({ where: { id }, data: { deactivatedAt: isActive ? null : new Date() } });
@@ -65,31 +38,16 @@ export class Accounts {
           action: isActive ? 'account.reactivated' : 'account.deactivated',
           targetType: 'user',
           targetId: id,
+          ...origin,
         },
         tx,
       );
     });
   }
 
-  /**
-   * For a lost password or authenticator app. Signs the person out everywhere and returns a new
-   * password to hand over. Check who is asking first: this is as good as their old password.
-   */
-  async resetSignIn(email: string): Promise<string> {
-    const password = newPassword();
-    const hash = await hashPassword(password);
-    await this.prisma.$transaction(async (tx) => {
-      const { id } = await findUser(tx, email);
-      await tx.account.updateMany({
-        where: { userId: id, providerId: 'credential' },
-        data: { password: hash },
-      });
-      await tx.session.deleteMany({ where: { userId: id } });
-      await tx.twoFactor.deleteMany({ where: { userId: id } });
-      await tx.user.update({ where: { id }, data: { twoFactorEnabled: false } });
-      await this.audit.record({ action: 'account.sign_in_reset', targetType: 'user', targetId: id }, tx);
-    });
-    return password;
+  /** The account to create a reset code for. */
+  async userIdOf(email: string): Promise<string> {
+    return (await findUser(this.prisma, email)).id;
   }
 
   /** Moves every patient of one clinician to another, such as when someone leaves. */

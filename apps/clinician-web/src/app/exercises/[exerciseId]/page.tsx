@@ -17,7 +17,7 @@ export default async function ExercisePage({ params }: PageProps<'/exercises/[ex
 
   return (
     <DashboardPage
-      signedInAs={me.name}
+      me={me}
       title={(approved ?? draft)?.name ?? ''}
       action={
         <Link className="button" href={`/exercises/${exerciseId}/edit`}>

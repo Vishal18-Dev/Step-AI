@@ -16,7 +16,7 @@ export default async function PatientsPage({ searchParams }: PageProps<'/patient
 
   return (
     <DashboardPage
-      signedInAs={me.name}
+      me={me}
       title={t('title')}
       action={
         <Link className="button" href="/patients/new">

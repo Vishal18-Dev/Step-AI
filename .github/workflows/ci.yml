@@ -126,7 +126,7 @@ jobs:
           docker run -d --init --name website --network host -e API_URL=http://localhost:4000 step-ai-website
           curl --silent --fail --retry 30 --retry-delay 1 --retry-all-errors http://localhost:3000/api/v1/health
           curl --silent --fail --output /dev/null http://localhost:3000/sign-in
-          docker exec api node dist/accounts/main.js add-clinician --email lead@step-ai.example --name "Test Lead" --approver > /dev/null
+          docker exec api node dist/accounts/main.js invite-clinician --name "Test Lead" --approver > /dev/null
           docker stop --timeout 20 api website
       - if: failure()
         run: docker logs api; docker logs website

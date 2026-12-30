@@ -4,7 +4,9 @@
     "area": "Clinician dashboard",
     "sections": "Sections",
     "patients": "Patients",
-    "exercises": "Exercises"
+    "exercises": "Exercises",
+    "team": "Team",
+    "account": "Account"
   },
   "signIn": {
     "title": "Sign in",
@@ -12,14 +14,22 @@
     "password": "Password",
     "submit": "Sign in",
     "rejected": "That email and password do not match an account.",
-    "tooManyAttempts": "Too many attempts. Wait a minute and try again."
+    "tooManyAttempts": "Too many attempts. Wait a minute and try again.",
+    "forgot": "I forgot my password",
+    "join": "I have an invitation"
   },
   "twoFactor": {
     "title": "Enter your code",
     "help": "Open your authenticator app and enter the 6-digit code for Step AI.",
     "code": "6-digit code",
     "submit": "Continue",
-    "rejected": "That code did not work. Check the app for the current code."
+    "rejected": "That code did not work. Check the app for the current code.",
+    "backupCode": "Backup code",
+    "backupHelp": "Enter one of the backup codes you saved. Each one works once.",
+    "backupRejected": "That backup code did not work. It may have been used already.",
+    "useBackup": "Use a backup code",
+    "useApp": "Use my authenticator app",
+    "lost": "Lost your phone and your backup codes? Ask your clinical lead for a reset code."
   },
   "twoFactorSetup": {
     "title": "Set up your authenticator app",
@@ -305,5 +315,81 @@
     "planned": "Planned",
     "recorded": "What the patient reported",
     "item": "{name}: {status}"
+  },
+  "newPassword": {
+    "password": "New password",
+    "help": "At least 12 characters. A few unrelated words work well.",
+    "repeat": "Repeat the new password",
+    "different": "The two passwords are not the same."
+  },
+  "join": {
+    "title": "Create your account",
+    "help": "For clinicians with an invitation from their clinical lead. Next, you will set up an authenticator app.",
+    "code": "Invitation code",
+    "email": "Email",
+    "submit": "Create account",
+    "invalid": "This invitation does not work. It may have expired, been cancelled or been used already. Ask your clinical lead for a new one.",
+    "emailInUse": "That email already has an account. Sign in, or use a different email.",
+    "emailInvalid": "Check the email address and try again."
+  },
+  "resetPassword": {
+    "title": "Choose a new password",
+    "help": "You need a reset code from your clinic. Patients can ask their clinician, and clinicians can ask their clinical lead.",
+    "code": "Reset code",
+    "submit": "Save new password",
+    "invalid": "This code does not work. It may have expired, been replaced or been used already. Ask for a new one.",
+    "done": "Your new password is saved, and you are signed out on every device.",
+    "patients": "If you are a patient, sign in on the Step AI app.",
+    "signIn": "Sign in"
+  },
+  "accountPage": {
+    "title": "Your account",
+    "changePassword": "Change your password",
+    "help": "This signs you out on every other device.",
+    "current": "Current password",
+    "submit": "Change password",
+    "wrong": "That current password is not right.",
+    "saved": "Your password is changed. Your other devices are signed out.",
+    "tooManyAttempts": "Too many attempts. Wait a minute and try again."
+  },
+  "team": {
+    "title": "Team",
+    "inviteTitle": "Invite a clinician",
+    "inviteHelp": "They choose their own email and password. They will see only patients assigned to them.",
+    "name": "Name, as patients will see it",
+    "invite": "Create invitation link",
+    "linkFor": "Invitation link for {name}",
+    "linkHelp": "Send this link only to {name}. It is not shown again, works once, and stops working on {date}.",
+    "copy": "Copy link",
+    "copied": "Copied",
+    "openInvitations": "Open invitations",
+    "until": "Works until {date}",
+    "cancelFor": "Cancel the invitation for {name}",
+    "members": "Clinicians",
+    "member": "Name",
+    "status": "Status",
+    "patients": "Patients",
+    "actions": "Actions",
+    "lead": "Clinical lead",
+    "active": "Active",
+    "settingUp": "Authenticator app not set up",
+    "locked": "Locked out",
+    "leadHelp": "Only the person who runs the server can change a lead’s account.",
+    "resetPassword": "Password reset code",
+    "resetBoth": "Password and authenticator reset code",
+    "lock": "Lock out",
+    "unlock": "Let back in",
+    "lockConfirm": "Lock out {name}? They are signed out at once. Their {count, plural, one {# patient stays} other {# patients stay}} assigned to them until the person who runs the server moves them.",
+    "lockYes": "Yes, lock out",
+    "lockNo": "Keep access",
+    "codeFor": "Reset code for {name}",
+    "codeHelp": "Check that it is really {name} who is asking, then give them this code. They enter it under “I forgot my password”. It is not shown again, and stops working on {date}."
+  },
+  "patientReset": {
+    "title": "Forgotten password",
+    "help": "Check that it is really the patient who is asking. The code lets them choose a new password in the Step AI app.",
+    "create": "Create reset code",
+    "code": "Reset code",
+    "shownOnce": "Give this code to the patient now. It is not shown again, and it stops working on {date}. They sign in with {email}."
   }
 }

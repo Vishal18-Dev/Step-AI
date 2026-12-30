@@ -35,3 +35,4 @@ export type NewDiscomfortReport = components['schemas']['NewDiscomfortReport'];
 export type DiscomfortReport = components['schemas']['DiscomfortReport'];
 export type Tally = components['schemas']['Tally'];
 export type Adherence = components['schemas']['Adherence'];
+export type TeamMember = components['schemas']['TeamMember'];

@@ -14,7 +14,7 @@ Access is decided by the API alone. Neither client is trusted to hide anything.
 
 ## Sign-in
 
-Better Auth runs inside the API at `/api/v1/auth`. There is no open registration.
+Better Auth runs inside the API at `/api/v1/auth`. There is no open registration: the clinical lead invites clinicians, and clinicians invite patients.
 
 - **Website:** an HTTP-only cookie. The website forwards `/api/v1` to the API, so the browser only talks to one site. The API refuses changes that arrive with a cookie from any other site.
 - **Patient app:** a signed bearer token, kept in the phone's keychain or keystore.
@@ -22,6 +22,15 @@ Better Auth runs inside the API at `/api/v1/auth`. There is no open registration
 ## Invitations
 
 A clinician creates a patient, then an invitation code to hand over. The code is random, works once, expires after 7 days, and stops working when a new one is made. Only a keyed hash of it is stored, so it can be shown only when it is created. Expired, used, replaced and made-up codes all fail with the same answer.
+
+Two other kinds of code work the same way, and one kind can't be used as another:
+
+- **Staff invitation**, 7 days. The clinical lead sends it as a link, with the code after the `#` so that it never reaches a server's logs. The new clinician chooses an email and password, then sets up an authenticator app.
+- **Password reset**, 24 hours. A clinician creates it for their own patient, and the lead for a clinician. Using it signs the person out everywhere. The authenticator app stays, unless the lead says it was lost too.
+
+Nobody ever sees someone else's password, but whoever holds a code can use it. So each one is written to the audit log, with who created it.
+
+**Leads are managed only by command** (`pnpm accounts`). A lead can't make another lead, or reset or lock out one, so nobody signed in can give themselves or others more access. In the code, the lead is whoever may approve exercises.
 
 A clinician can correct their patient's name and timezone. A new timezone applies from then on, and recorded days keep their dates.
 
@@ -106,9 +115,8 @@ Every API error outside the sign-in routes has the shape `{ error: { code, messa
 
 - **Hosting.** `deployment.md` says what it must offer.
 - **Deleting a patient's records.** The triggers refuse it. It needs a decision on what must be kept, and for how long.
-- **Screens for managing staff.** One clinical lead approves exercises for now. Accounts and that permission are managed with commands (`pnpm accounts`).
 - **Review of the wording.** The privacy notice exists only in English. Patients take back their agreement through the contact person, because the app has no button for it.
 - **First sign-in.** It asks for nothing beyond the privacy notice, because nothing in Step AI uses more. A readiness questionnaire would be the clinical lead's choice.
 - **Unused uploads** are not cleaned up yet.
 - **App store identifiers** for Android and iOS.
-- **Resetting your own password.** It needs a way to reach people, which depends on the invitation channel. Until then the clinic does it with a command.
+- **Resetting a password by email.** It needs an email service. Until then the clinic hands over a code.

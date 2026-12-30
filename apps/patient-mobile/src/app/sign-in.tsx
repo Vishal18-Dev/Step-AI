@@ -56,6 +56,7 @@ export default function SignInScreen() {
         disabled={working || !email || !password}
         onPress={() => void submit()}
       />
+      <Button quiet label={t('signIn.forgot')} onPress={() => router.push('/reset-password')} />
       <Button quiet label={t('signIn.haveInvitation')} onPress={() => router.replace('/activate')} />
     </Screen>
   );

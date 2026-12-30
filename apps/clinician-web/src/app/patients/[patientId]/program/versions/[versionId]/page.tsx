@@ -19,7 +19,7 @@ export default async function ProgramVersionPage({
   const t = await getTranslations('programHistory');
   return (
     <DashboardPage
-      signedInAs={me.name}
+      me={me}
       title={t('versionTitle', { number: program.versionNumber })}
       action={
         <Link className="button" href={`/patients/${path.patientId}/program?fromVersion=${path.versionId}`}>

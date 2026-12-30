@@ -26,10 +26,7 @@ export default async function WeekPage({ params }: PageProps<'/patients/[patient
   const showDay = (date: string) => format.dateTime(calendarDay(date), calendarDay.format);
 
   return (
-    <DashboardPage
-      signedInAs={me.name}
-      title={t('adherence.weekOf', { date: showDay(progress.days[0]?.date ?? day) })}
-    >
+    <DashboardPage me={me} title={t('adherence.weekOf', { date: showDay(progress.days[0]?.date ?? day) })}>
       <p>
         <Link href={`/patients/${patientId}`}>{patient.displayName}</Link>
       </p>

@@ -66,6 +66,7 @@ function Screens({ show }: { show: 'signed-out' | 'welcome' | 'app' }) {
         <Stack.Screen name="exercise/[exerciseId]" />
         <Stack.Screen name="discomfort" />
         <Stack.Screen name="reminders" />
+        <Stack.Screen name="change-password" />
       </Stack.Protected>
       <Stack.Protected guard={show === 'welcome'}>
         <Stack.Screen name="welcome" />
@@ -73,6 +74,7 @@ function Screens({ show }: { show: 'signed-out' | 'welcome' | 'app' }) {
       <Stack.Protected guard={show === 'signed-out'}>
         <Stack.Screen name="sign-in" />
         <Stack.Screen name="activate" />
+        <Stack.Screen name="reset-password" />
       </Stack.Protected>
     </Stack>
   );

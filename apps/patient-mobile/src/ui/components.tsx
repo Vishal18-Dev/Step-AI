@@ -1,4 +1,4 @@
-import type { PropsWithChildren } from 'react';
+import { type PropsWithChildren, useState } from 'react';
 import { Pressable, ScrollView, StyleSheet, Text, TextInput, type TextInputProps, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { colors, touchTarget } from './theme';
@@ -87,6 +87,29 @@ export function TextField({ label, ...input }: { label: string } & TextInputProp
     </View>
   );
 }
+
+/** A password being chosen, which can be shown to check the typing. */
+export function NewPasswordField({ label, showLabel, hideLabel, ...input }: NewPasswordProps) {
+  const [shown, setShown] = useState(false);
+  return (
+    <>
+      <TextField
+        label={label}
+        autoCapitalize="none"
+        autoComplete="new-password"
+        secureTextEntry={!shown}
+        textContentType="newPassword"
+        {...input}
+      />
+      <Button quiet label={shown ? hideLabel : showLabel} onPress={() => setShown(!shown)} />
+    </>
+  );
+}
+
+type NewPasswordProps = { label: string; showLabel: string; hideLabel: string } & Pick<
+  TextInputProps,
+  'value' | 'onChangeText'
+>;
 
 interface ChoiceProps {
   label: string;

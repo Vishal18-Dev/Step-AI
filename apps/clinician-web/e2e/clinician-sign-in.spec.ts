@@ -1,6 +1,6 @@
 import { type BrowserContextOptions, expect, test } from '@playwright/test';
 import { generateSync } from 'otplib';
-import { expectAccessible, setUpAuthenticator, signIn } from './support';
+import { expectAccessible, password, setUpAuthenticator, signIn } from './support';
 
 // Sign-in attempts are limited by address, and the tests in the other files run at the same time.
 test.use({ extraHTTPHeaders: { 'x-forwarded-for': '192.0.2.1' } });
@@ -133,6 +133,95 @@ test('a clinician builds, publishes, revises and copies a twelve-week program', 
 test('a patient is sent to the phone app instead', async ({ page }) => {
   await signIn(page, 'patient.a@step-ai.example');
   await expect(page.getByRole('heading', { name: 'This website is for clinicians' })).toBeVisible();
+  await expectAccessible(page);
+});
+
+test('a clinical lead invites a clinician, who joins and later recovers their account', async ({
+  browser,
+}) => {
+  const newPassword = 'another-long-password';
+  const lead = await (await browser.newContext({ storageState: clinicianA })).newPage();
+  await lead.goto('/patients');
+  await lead.getByRole('link', { name: 'Team' }).click();
+  await lead.getByLabel('Name, as patients will see it').fill('New Joiner');
+  await lead.getByRole('button', { name: 'Create invitation link' }).click();
+  const link = await lead.getByText('/join#').innerText();
+  await expect(lead.getByRole('button', { name: 'Cancel the invitation for New Joiner' })).toBeVisible();
+  await expectAccessible(lead);
+
+  const context = await browser.newContext({ extraHTTPHeaders: { 'x-forwarded-for': '192.0.2.3' } });
+  const page = await context.newPage();
+  const email = 'new.joiner@step-ai.example';
+  await page.goto(link);
+  await expect(page.getByLabel('Invitation code')).toHaveValue(link.split('#')[1] ?? '');
+  await page.getByLabel('Email').fill(email);
+  await page.getByLabel(/^New password/).fill(password);
+  await page.getByLabel('Repeat the new password').fill(`${password}x`);
+  await page.getByRole('button', { name: 'Create account' }).click();
+  await expect(page.getByText('The two passwords are not the same.')).toBeVisible();
+  await expectAccessible(page);
+  await page.getByLabel('Repeat the new password').fill(password);
+  await page.getByRole('button', { name: 'Create account' }).click();
+  await setUpAuthenticator(page);
+  await expect(page.getByRole('link', { name: 'Team' })).toHaveCount(0);
+
+  await page.getByRole('link', { name: 'Account' }).click();
+  await page.getByLabel('Current password').fill(password);
+  await page.getByLabel(/^New password/).fill(newPassword);
+  await page.getByLabel('Repeat the new password').fill(newPassword);
+  await expectAccessible(page);
+  await page.getByRole('button', { name: 'Change password' }).click();
+  await expect(page.getByText('Your password is changed.')).toBeVisible();
+  // This browser stays signed in.
+  await page.goto('/patients');
+  await expect(page.getByRole('heading', { name: 'Your patients' })).toBeVisible();
+  await page.getByRole('button', { name: 'Sign out' }).click();
+
+  await lead.reload();
+  await expect(lead.getByRole('button', { name: /^Cancel the invitation/ })).toHaveCount(0);
+  const row = lead.getByRole('row', { name: /New Joiner/ });
+  await row.getByRole('button', { name: 'Password and authenticator reset code' }).click();
+  const code = await row.getByLabel('Reset code for New Joiner').innerText();
+  await expectAccessible(lead);
+
+  await page.getByRole('link', { name: 'I forgot my password' }).click();
+  await page.getByLabel('Reset code').fill(code);
+  await page.getByLabel(/^New password/).fill(password);
+  await page.getByLabel('Repeat the new password').fill(password);
+  await expectAccessible(page);
+  await page.getByRole('button', { name: 'Save new password' }).click();
+  await expect(page.getByText('Your new password is saved')).toBeVisible();
+  await signIn(page, email);
+  await page.getByRole('heading', { name: 'Set up your authenticator app' }).waitFor();
+  await page.getByLabel('Password').fill(password);
+  await page.getByRole('button', { name: 'Continue' }).click();
+  const backupCode = await page.getByRole('listitem').first().innerText();
+  const secret = await page.locator('p code').innerText();
+  await page.getByLabel('6-digit code').fill(generateSync({ secret }));
+  await page.getByRole('button', { name: 'Turn on and continue' }).click();
+  await page.getByRole('button', { name: 'Sign out' }).click();
+
+  await signIn(page, email);
+  await page.getByRole('button', { name: 'Use a backup code' }).click();
+  await page.getByLabel('Backup code').fill(backupCode);
+  await expectAccessible(page);
+  await page.getByRole('button', { name: 'Continue' }).click();
+  await expect(page.getByRole('heading', { name: 'Your patients' })).toBeVisible();
+
+  await row.getByRole('button', { name: 'Lock out' }).click();
+  await row.getByRole('button', { name: 'Yes, lock out' }).click();
+  await expect(row.getByText('Locked out')).toBeVisible();
+  await page.reload();
+  await expect(page).toHaveURL(/sign-in/);
+});
+
+test('a clinician gives a patient a code for a forgotten password', async ({ browser }) => {
+  const page = await (await browser.newContext({ storageState: clinicianA })).newPage();
+  await page.goto('/patients?search=patient+a');
+  await page.getByRole('link', { name: 'Test Patient A' }).click();
+  await page.getByRole('button', { name: 'Create reset code' }).click();
+  await expect(page.getByLabel('Reset code')).toHaveText(/^[0-9A-Z]{5}-[0-9A-Z]{5}$/);
+  await expect(page.getByText('They sign in with patient.a@step-ai.example.')).toBeVisible();
   await expectAccessible(page);
 });
 

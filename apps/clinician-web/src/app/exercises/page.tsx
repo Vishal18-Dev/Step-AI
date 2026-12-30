@@ -19,7 +19,7 @@ export default async function ExercisesPage() {
 
   return (
     <DashboardPage
-      signedInAs={me.name}
+      me={me}
       title={t('title')}
       action={
         <Link className="button" href="/exercises/new">
